@@ -1,6 +1,6 @@
 import { t } from '../i18n';
 import type { MessageKey } from '../i18n';
-import { addEdge, addEdges, movePort } from '../model/actions';
+import { addEdge, addEdges, movePort, movePorts } from '../model/actions';
 import { resizeNodeRect } from '../model/imageActions';
 import type { Action, ActionResult } from '../model/actions';
 import { moveSelection, resizeFrame } from '../model/frames';
@@ -65,6 +65,10 @@ export function createViewCallbacks(deps: ViewCallbacksDeps): ViewCallbacks {
     },
     onPortMove(nodeId, portId, side, pos) {
       if (!apply(movePort(pageId, nodeId, portId, side, pos)).ok) deps.getView().render(); // 失敗時は元の位置へ戻す
+    },
+    onPortsMove(nodeId, portIds, grabbedId, side, pos) {
+      // 選んだポートを1回の操作で動かす(元に戻す1回で全部戻る)。失敗時は1つも動かさず、元の位置へ戻す
+      if (!apply(movePorts(pageId, nodeId, portIds, grabbedId, side, pos)).ok) deps.getView().render();
     },
     onPortsSelected(count) {
       if (count > 0) {

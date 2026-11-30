@@ -17,6 +17,7 @@ const ERROR_KEY: Record<NonNullable<ActionResult['error']>, MessageKey> = {
   'invalid-port-groups': 'error.invalidPortGroups',
   'ports-in-use': 'error.portsInUse',
   'position-occupied': 'error.positionOccupied',
+  'ports-do-not-fit': 'error.portsDoNotFit',
   'unknown-frame': 'error.unknownFrame',
   'unknown-note': 'error.unknownNote',
   'unknown-edge': 'error.unknownEdge',

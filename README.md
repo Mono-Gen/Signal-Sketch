@@ -18,7 +18,7 @@ The diagram shown is the sample in [docs/sample_diagram.json](docs/sample_diagra
 
 ## Features
 
-- Devices with port groups (signal type, direction, side, count, start number); ports can be moved one by one, and port numbers can be shown on the diagram
+- Devices with port groups (signal type, direction, side, count, start number); ports can be moved one by one or several at once, and port numbers can be shown on the diagram
 - Port-to-port connections with automatic orthogonal routing, colored by signal type
 - Issue list for suspicious connections (different signal types, input-to-input / output-to-output)
 - Grouping frames (e.g. Rack, Table) whose membership follows position

@@ -122,6 +122,10 @@ Select a device and the "Ports" section lists its port **groups**. Each group ha
 - When you change the **direction** of a group on the left or right side, its position follows: **Input moves it to the left, Output to the right**. Input-output keeps the current side, and groups on the top or bottom side stay where they are. Ports you moved one by one (Shift+drag) also stay where you put them.
 - A port marker is hollow when free and filled with the signal color when connected (when signals of the same family are connected, the line and both ports take the sub-signal's color; connections between different families keep each port's own color). **Hover** over a port to see its name.
 - **Move a single port**: hold Shift and drag the port. It is placed on the nearest side at a grid position. It cannot be placed where another port already is. "Reset port positions to automatic" in the panel undoes this.
+- **Move several ports together**: select ports by Shift+dragging a box from an empty spot (step 1 of "Connect many ports at once"), then keep Shift held and drag one of the selected ports. The selected ports move together, **keeping their spacing and order** (the port you grab goes where you drop it). Drop on another side to move them all to that side.
+  - This works only when the selected ports are on **the same side of the same device**. If they span devices or sides, or span the inner rows a side wraps into when its ports do not fit in one row, only the port you grab moves.
+  - If you drop past the end of a side, the ports are pulled back inside it, keeping their spacing. If any of them would land on another port, or they do not fit on the side, none of them moves.
+  - One Undo puts them all back.
 
 ## 5. Connecting
 
@@ -248,7 +252,7 @@ Create a first draft of a diagram (devices and frames) from a quote or an equipm
 | Right-click | Menu (copy, duplicate, delete, paste, select all; with two or more devices selected, also align and space evenly) |
 | Drag (a device handle, with a single device selected) | Resize it |
 | Shift+drag (a device handle) | Resize a device with an image to fit the image's aspect ratio |
-| Shift+drag (a port) | Move the port's position |
+| Shift+drag (a port) | Move the port's position (ports selected with a box on the same side of one device move together) |
 | Shift+drag (an empty spot) | Select the ports inside the box (then drag them to connect at once) |
 | Esc | Clear the port selection / cancel while dragging |
 | Tab | Next field in the panel (commits the value and moves on) |

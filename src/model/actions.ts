@@ -24,6 +24,7 @@ export type ActionError =
   | 'invalid-port-groups'
   | 'ports-in-use'
   | 'position-occupied'
+  | 'ports-do-not-fit'
   | 'unknown-frame'
   | 'unknown-note'
   | 'unknown-edge'
@@ -479,6 +480,88 @@ export function movePort(pageId: string, nodeId: string, portId: string, side: S
     const placed = layoutNodePorts(doc, node);
     const me = placed.find((p) => p.portId === portId)!;
     const clash = placed.some((p) => p.portId !== portId && p.x === me.x && p.y === me.y);
+    if (clash) {
+      if (before) node.portPlacements = before;
+      else delete node.portPlacements;
+      return fail('position-occupied');
+    }
+    return OK;
+  };
+}
+
+/** 複数のポートを動かす先。辺は全員共通、pos は各ポートの辺に沿った位置 */
+export interface PortsMovePlan {
+  side: Side;
+  moves: { portId: string; pos: number }[];
+}
+
+/**
+ * 同じ機器・同じ辺にある複数のポートを、掴んだポートに合わせてまとめて動かす先を求める
+ * (画面の点線の目印と movePorts の両方で使い、表示と結果をそろえる)。
+ * - 間隔と並び順を保ったまま、掴んだポートが side・pos へ来るようにずらす。別の辺へ移すときも同じ。
+ * - 辺からはみ出す分は、全体を辺の内側へ寄せる(1つずつ丸めると間隔が崩れるため)。
+ * - 選んだポートが別々の辺(または折り返した別の段)にある・掴んだポートが選択に無いなど、まとめて動かせないときは
+ *   'not-same-side'、辺に並びきらないときは 'no-room' を返す。
+ */
+export function planPortsMove(
+  doc: DiagramDocument,
+  node: DiagramNode,
+  portIds: readonly string[],
+  grabbedId: string,
+  side: Side,
+  pos: number,
+): PortsMovePlan | 'not-same-side' | 'no-room' {
+  const ids = [...new Set(portIds)];
+  if (!ids.includes(grabbedId)) return 'not-same-side';
+  const placed = new Map(layoutNodePorts(doc, node).map((p) => [p.portId, p]));
+  const current = ids.map((id) => placed.get(id));
+  if (current.some((p) => p === undefined)) return 'not-same-side';
+  const fromSide = current[0]!.side;
+  if (current.some((p) => p!.side !== fromSide)) return 'not-same-side';
+  // 1辺に収まらず内側の段へ折り返したポートは、外側の段と同じ「辺に沿った位置」を使う。
+  // 段をまたいで選ぶと、移動先で重なってしまうため、同じ段(辺からの距離が同じ)に限る
+  const depth = (p: { x: number; y: number }) => (fromSide === 'left' || fromSide === 'right' ? p.x : p.y);
+  if (current.some((p) => depth(p!) !== depth(current[0]!))) return 'not-same-side';
+
+  const along = (id: string) => {
+    const p = placed.get(id)!;
+    return fromSide === 'left' || fromSide === 'right' ? p.y : p.x;
+  };
+  const offsets = ids.map((id) => along(id) - along(grabbedId));
+  const lo = Math.min(...offsets);
+  const hi = Math.max(...offsets);
+  const { min, max } = alongRange(side, { w: node.w, h: node.h }, doc.grid.size, portHeaderExtra(doc, node), portFooterExtra(doc, node));
+  if (hi - lo > max - min) return 'no-room';
+  const target = doc.grid.enabled ? snap(pos, doc.grid.size) : pos;
+  const at = Math.min(max - hi, Math.max(min - lo, target));
+  return { side, moves: ids.map((id, i) => ({ portId: id, pos: at + offsets[i] })) };
+}
+
+/**
+ * 同じ機器・同じ辺にある複数のポートを、間隔と並び順を保ってまとめて動かす(planPortsMove)。
+ * 1つでもほかのポートと同じ場所になるときは、どれも動かさずに失敗する(元に戻す1回で全部戻る)。
+ */
+export function movePorts(pageId: string, nodeId: string, portIds: readonly string[], grabbedId: string, side: Side, pos: number): Action {
+  return (doc) => {
+    const page = getPage(doc, pageId);
+    if (!page) return fail('unknown-page');
+    const node = page.nodes.find((n) => n.id === nodeId);
+    if (!node) return fail('unknown-node');
+    const known = new Set(getNodePorts(doc, node).map((p) => p.id));
+    if (!portIds.every((id) => known.has(id)) || !known.has(grabbedId)) return fail('unknown-port');
+    if (!SIDES.includes(side) || !Number.isFinite(pos)) return fail('invalid-value');
+
+    const plan = planPortsMove(doc, node, portIds, grabbedId, side, pos);
+    if (plan === 'not-same-side') return fail('invalid-value');
+    if (plan === 'no-room') return fail('ports-do-not-fit');
+
+    const before = node.portPlacements;
+    const next = { ...before };
+    for (const m of plan.moves) next[m.portId] = { side: plan.side, pos: m.pos };
+    node.portPlacements = next;
+    const placed = layoutNodePorts(doc, node);
+    const moved = new Set(plan.moves.map((m) => m.portId));
+    const clash = placed.some((a) => moved.has(a.portId) && placed.some((b) => b.portId !== a.portId && b.x === a.x && b.y === a.y));
     if (clash) {
       if (before) node.portPlacements = before;
       else delete node.portPlacements;

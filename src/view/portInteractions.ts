@@ -1,10 +1,11 @@
 import { t } from '../i18n';
 import { locatePorts, planBulkConnect, portsInRect } from '../model/bulkConnect';
 import type { BulkPlan } from '../model/bulkConnect';
+import { planPortsMove } from '../model/actions';
 import { connectCandidates } from '../model/connectCandidates';
-import { alongRange, nearestSide } from '../model/portLayout';
+import { nearestSide } from '../model/portLayout';
 import { frameOfNode } from '../model/frames';
-import { findPortByRef, getPage, layoutNodePorts, portFooterExtra, portHeaderExtra } from '../model/query';
+import { findPortByRef, getPage, layoutNodePorts } from '../model/query';
 import type { PortRef, Side } from '../model/types';
 import type { DocumentStore } from '../state/store';
 import { signalColor } from './theme';
@@ -39,6 +40,8 @@ export interface PortInteractionHost {
 export interface PortInteractionCallbacks {
   /** ポートを別の辺・位置へ動かす要求(位置は辺に沿った座標。丸めと吸着はモデル側) */
   onPortMove(nodeId: string, portId: string, side: Side, pos: number): void;
+  /** 選んだ複数のポート(同じ機器・同じ辺)を、掴んだポートに合わせてまとめて動かす要求(位置は掴んだポートの辺に沿った座標) */
+  onPortsMove(nodeId: string, portIds: string[], grabbedId: string, side: Side, pos: number): void;
   /** 枠でポートを選んだとき(選んだ数。0 は解除) */
   onPortsSelected(count: number): void;
   /** 選んだポートを、別のポートへまとめてつなぐ操作(割り当ては計画済み。反映はモデル側) */
@@ -342,17 +345,37 @@ export class PortInteractions {
   }
 
   /**
+   * 枠で選んだポートを Shift+ドラッグしたとき、まとめて動かす対象(掴んだポートを含む、同じ機器・同じ辺のポートID)。
+   * 選択が2つ未満・掴んだポートが選択に無い・別の機器や別の辺にまたがるときは undefined(掴んだ1つだけを動かす)。
+   */
+  private groupMoveTargets(ref: PortRef): string[] | undefined {
+    if (this.selection.length < 2 || !this.selection.some((s) => sameRef(s, ref))) return undefined;
+    if (this.selection.some((s) => s.nodeId !== ref.nodeId)) return undefined;
+    const node = getPage(this.doc, this.pageId)?.nodes.find((n) => n.id === ref.nodeId);
+    if (!node) return undefined;
+    const ids = this.selection.map((s) => s.portId);
+    // まとめて動かせるか(同じ辺・同じ段か)は、モデルの判定(planPortsMove)にそろえる。今の位置のままの計画で確かめる
+    const grabbed = layoutNodePorts(this.doc, node).find((p) => p.portId === ref.portId);
+    if (!grabbed) return undefined;
+    const pos = grabbed.side === 'left' || grabbed.side === 'right' ? grabbed.y : grabbed.x;
+    return planPortsMove(this.doc, node, ids, ref.portId, grabbed.side, pos) === 'not-same-side' ? undefined : ids;
+  }
+
+  /**
    * Shift を押しながらポートをドラッグして、位置を動かす。
    * 普通のドラッグは接続の操作なので、修飾キーで区別する。maxGraph より先に(捕捉段階で)受け取り、
-   * Shift 付きのときだけ奪う。移動先は、機器の最も近い辺とその辺上の位置(グリッド吸着は movePort が行う)。
+   * Shift 付きのときだけ奪う。移動先は、機器の最も近い辺とその辺上の位置(グリッド吸着はモデル側が行う)。
+   * 枠で選んだポート(同じ機器・同じ辺)のどれかを掴んだときは、選んだポートをまとめて動かす。
+   * 点線の目印は、モデルと同じ計算(planPortsMove)で置き、離したあとの位置と食い違わないようにする。
    */
   private installPortMove(): void {
     const c = this.host.container;
     const localOf = (ev: MouseEvent, nodeId: string) => {
-      const node = this.doc.pages[0].nodes.find((n) => n.id === nodeId)!;
+      const node = getPage(this.doc, this.pageId)!.nodes.find((n) => n.id === nodeId)!;
       const p = this.host.clientToGraph(ev.clientX, ev.clientY);
       const local = { x: p.x - node.x, y: p.y - node.y };
-      return { node, local, side: nearestSide(local, { w: node.w, h: node.h }) };
+      const side = nearestSide(local, { w: node.w, h: node.h });
+      return { node, side, pos: side === 'left' || side === 'right' ? local.y : local.x };
     };
 
     c.addEventListener(
@@ -363,35 +386,43 @@ export class PortInteractions {
         if (!ref) return;
         ev.stopPropagation(); // 接続の開始・機器の選択を起こさない
         ev.preventDefault();
-        const ghost = document.createElement('div');
-        ghost.style.cssText = `position:absolute;border:2px dashed ${this.host.getTheme().ghostStroke};border-radius:50%;pointer-events:none;z-index:10`;
-        c.append(ghost);
-        const showGhost = (e: PointerEvent) => {
-          const { node, local, side } = localOf(e, ref.nodeId);
+        const group = this.groupMoveTargets(ref) ?? [ref.portId];
+        const ghosts = group.map(() => {
+          const ghost = document.createElement('div');
+          ghost.style.cssText = `position:absolute;border:2px dashed ${this.host.getTheme().ghostStroke};border-radius:50%;pointer-events:none;z-index:10`;
+          c.append(ghost);
+          return ghost;
+        });
+        const showGhosts = (e: PointerEvent) => {
+          const { node, side, pos } = localOf(e, ref.nodeId);
+          const plan = planPortsMove(this.doc, node, group, ref.portId, side, pos);
           const grid = this.doc.grid.size;
-          const { min, max } = alongRange(side, { w: node.w, h: node.h }, grid, portHeaderExtra(this.doc, node), portFooterExtra(this.doc, node));
-          const raw = side === 'left' || side === 'right' ? local.y : local.x;
-          const pos = Math.min(max, Math.max(min, Math.round(raw / grid) * grid));
-          const x = node.x + (side === 'left' ? 0 : side === 'right' ? node.w : pos);
-          const y = node.y + (side === 'top' ? 0 : side === 'bottom' ? node.h : pos);
           // 点線の目印はコンテナ内の画面座標で置く(図の座標 × 拡大率)
           const z = this.host.getZoom();
           const s = Math.max(10, grid) * z;
-          Object.assign(ghost.style, { left: `${x * z - s / 2}px`, top: `${y * z - s / 2}px`, width: `${s}px`, height: `${s}px` });
+          ghosts.forEach((ghost, i) => {
+            const at = typeof plan === 'string' ? undefined : plan.moves[i]?.pos;
+            ghost.style.display = at === undefined ? 'none' : ''; // 並びきらない辺では目印を出さない(離すと理由を表示する)
+            if (at === undefined) return;
+            const x = node.x + (side === 'left' ? 0 : side === 'right' ? node.w : at);
+            const y = node.y + (side === 'top' ? 0 : side === 'bottom' ? node.h : at);
+            Object.assign(ghost.style, { left: `${x * z - s / 2}px`, top: `${y * z - s / 2}px`, width: `${s}px`, height: `${s}px` });
+          });
         };
         trackDrag(
           {
-            move: showGhost,
+            move: showGhosts,
             end: (e) => {
-              ghost.remove();
+              for (const ghost of ghosts) ghost.remove();
               if (!e) return;
-              const { local, side } = localOf(e, ref.nodeId);
-              this.callbacks.onPortMove(ref.nodeId, ref.portId, side, side === 'left' || side === 'right' ? local.y : local.x);
+              const { side, pos } = localOf(e, ref.nodeId);
+              if (group.length > 1) this.callbacks.onPortsMove(ref.nodeId, group, ref.portId, side, pos);
+              else this.callbacks.onPortMove(ref.nodeId, ref.portId, side, pos);
             },
           },
           false, // ポートの移動は、Esc では取り消さない(従来どおり)
         );
-        showGhost(ev);
+        showGhosts(ev);
       },
       true,
     );
