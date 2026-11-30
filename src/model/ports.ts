@@ -27,6 +27,17 @@ export function isDirectionMismatch(a: Pick<Port, 'direction' | 'multi'>, b: Pic
   return a.direction !== 'inout' && a.direction === b.direction;
 }
 
+/**
+ * グループの方向を変える。左右の辺にあるグループは、入力なら左、出力なら右へ置き直す
+ * (系統図は左から右へ信号が流れる描き方が一般的なため)。
+ * 上辺・下辺のグループと「入出力」は、利用者が選んだ位置を尊重して辺を変えない。
+ */
+export function withDirection(group: PortGroup, direction: Direction): PortGroup {
+  const horizontal = group.side === 'left' || group.side === 'right';
+  if (!horizontal || direction === 'inout') return { ...group, direction };
+  return { ...group, direction, side: direction === 'in' ? 'left' : 'right' };
+}
+
 /** 台数の上限。これを超える値は入力ミスとみなして断る(台数ぶんのポートが展開されるため) */
 export const MAX_UNITS = 999;
 

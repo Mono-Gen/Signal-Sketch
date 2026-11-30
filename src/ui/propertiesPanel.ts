@@ -9,7 +9,7 @@ import type { Action, ActionResult } from '../model/actions';
 import { uniqueId } from '../model/ids';
 import { PAGE_SIZE_PRESETS, presetIndexOf } from '../model/pageSize';
 import { getNodePorts, getPage, getTemplate } from '../model/query';
-import { resolvePortGroups } from '../model/ports';
+import { resolvePortGroups, withDirection } from '../model/ports';
 import { addSignalType, isHexColor, moveSignalType, orderedSignalTypes, reassignAndRemoveSignalType, removeSignalType, signalUsageDetails, updateSignalType } from '../model/signalActions';
 import type { Direction, DiagramDocument, DiagramNode, PortGroup, Side } from '../model/types';
 import { prepareImage } from '../io/imageImport';
@@ -667,7 +667,8 @@ export class PropertiesPanel {
       const edit = (patch: Partial<PortGroup>) => commit(groups.map((x, j) => (j === i ? { ...x, ...patch } : x)));
       const row = el('div', { className: 'group-row', attrs: { 'data-group': g.id } }, [
         field(t('props.signal'), this.signalSelect(doc, g, (v) => edit({ signalType: v }))),
-        field(t('props.direction'), this.directionSelect(g, (v) => edit({ direction: v }))),
+        // 方向を変えると、左右の辺のグループは入力→左・出力→右へ置き直す(withDirection)
+        field(t('props.direction'), this.directionSelect(g, (v) => commit(groups.map((x, j) => (j === i ? withDirection(x, v) : x))))),
         field(t('props.side'), this.sideSelect(g, (v) => edit({ side: v }))),
         field(
           t('props.portCount'),
