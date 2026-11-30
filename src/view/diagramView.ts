@@ -42,9 +42,9 @@ export interface ViewCallbacks {
   onNodeResize(nodeId: string, rect: { x: number; y: number; w: number; h: number }, fitImage: boolean): void;
   onConnect(from: PortRef, to: PortRef): void;
   /** ポートを別の辺・位置へ動かす要求(位置は辺に沿った座標。丸めと吸着はモデル側) */
-  onPortMove(nodeId: string, portId: string, side: Side, pos: number): void;
-  /** 選んだ複数のポート(同じ機器・同じ辺)を、掴んだポートに合わせてまとめて動かす要求 */
-  onPortsMove(nodeId: string, portIds: string[], grabbedId: string, side: Side, pos: number): void;
+  onPortMove(nodeId: string, portId: string, side: Side, pos: number): boolean;
+  /** 選んだ複数のポート(同じ機器・同じ辺)を、掴んだポートに合わせてまとめて動かす要求。動かせたら true */
+  onPortsMove(nodeId: string, portIds: string[], grabbedId: string, side: Side, pos: number): boolean;
   /** 利用者が選択を変えたとき(描き直しに伴う一時的な解除では呼ばない) */
   onSelectionChange(): void;
   /** 枠でポートを選んだとき(選んだ数。0 は解除) */

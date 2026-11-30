@@ -64,11 +64,15 @@ export function createViewCallbacks(deps: ViewCallbacksDeps): ViewCallbacks {
       setStatus('ok', t('status.connected'));
     },
     onPortMove(nodeId, portId, side, pos) {
-      if (!apply(movePort(pageId, nodeId, portId, side, pos)).ok) deps.getView().render(); // 失敗時は元の位置へ戻す
+      const ok = apply(movePort(pageId, nodeId, portId, side, pos)).ok;
+      if (!ok) deps.getView().render(); // 失敗時は元の位置へ戻す
+      return ok;
     },
     onPortsMove(nodeId, portIds, grabbedId, side, pos) {
       // 選んだポートを1回の操作で動かす(元に戻す1回で全部戻る)。失敗時は1つも動かさず、元の位置へ戻す
-      if (!apply(movePorts(pageId, nodeId, portIds, grabbedId, side, pos)).ok) deps.getView().render();
+      const ok = apply(movePorts(pageId, nodeId, portIds, grabbedId, side, pos)).ok;
+      if (!ok) deps.getView().render();
+      return ok;
     },
     onPortsSelected(count) {
       if (count > 0) {

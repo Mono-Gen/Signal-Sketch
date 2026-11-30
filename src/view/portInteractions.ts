@@ -38,10 +38,10 @@ export interface PortInteractionHost {
 }
 
 export interface PortInteractionCallbacks {
-  /** ポートを別の辺・位置へ動かす要求(位置は辺に沿った座標。丸めと吸着はモデル側) */
-  onPortMove(nodeId: string, portId: string, side: Side, pos: number): void;
-  /** 選んだ複数のポート(同じ機器・同じ辺)を、掴んだポートに合わせてまとめて動かす要求(位置は掴んだポートの辺に沿った座標) */
-  onPortsMove(nodeId: string, portIds: string[], grabbedId: string, side: Side, pos: number): void;
+  /** ポートを別の辺・位置へ動かす要求(位置は辺に沿った座標。丸めと吸着はモデル側)。動かせたら true */
+  onPortMove(nodeId: string, portId: string, side: Side, pos: number): boolean;
+  /** 選んだ複数のポート(同じ機器・同じ辺)を、掴んだポートに合わせてまとめて動かす要求(位置は掴んだポートの辺に沿った座標)。動かせたら true */
+  onPortsMove(nodeId: string, portIds: string[], grabbedId: string, side: Side, pos: number): boolean;
   /** 枠でポートを選んだとき(選んだ数。0 は解除) */
   onPortsSelected(count: number): void;
   /** 選んだポートを、別のポートへまとめてつなぐ操作(割り当ては計画済み。反映はモデル側) */
@@ -153,6 +153,15 @@ export class PortInteractions {
     this.bulkPreview = null;
     this.refresh();
     if (notify && had) this.callbacks.onPortsSelected(0);
+  }
+
+  /**
+   * ポートの選択を、指定したポートへ戻す(今の図に無いポートは除く)。
+   * 状態表示には通知しない: 直前の失敗の理由を、選択中のヒントで上書きしないため。
+   */
+  private restoreSelection(refs: readonly PortRef[]): void {
+    this.selection = refs.filter((r) => findPortByRef(this.doc, r) !== undefined);
+    this.refresh();
   }
 
   /** 図が描き直されるとき: 位置や接続が変わりうるので、選択とホバーは持ち越さない(選択が消えたことは通知する) */
@@ -416,8 +425,10 @@ export class PortInteractions {
               for (const ghost of ghosts) ghost.remove();
               if (!e) return;
               const { side, pos } = localOf(e, ref.nodeId);
-              if (group.length > 1) this.callbacks.onPortsMove(ref.nodeId, group, ref.portId, side, pos);
-              else this.callbacks.onPortMove(ref.nodeId, ref.portId, side, pos);
+              // 失敗すると、画面を元に戻す描き直しで選択も消える。選び直さずに別の場所を試せるよう、選択を戻す
+              const kept = [...this.selection];
+              const ok = group.length > 1 ? this.callbacks.onPortsMove(ref.nodeId, group, ref.portId, side, pos) : this.callbacks.onPortMove(ref.nodeId, ref.portId, side, pos);
+              if (!ok) this.restoreSelection(kept);
             },
           },
           false, // ポートの移動は、Esc では取り消さない(従来どおり)

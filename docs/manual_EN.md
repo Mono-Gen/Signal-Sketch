@@ -124,7 +124,7 @@ Select a device and the "Ports" section lists its port **groups**. Each group ha
 - **Move a single port**: hold Shift and drag the port. It is placed on the nearest side at a grid position. It cannot be placed where another port already is. "Reset port positions to automatic" in the panel undoes this.
 - **Move several ports together**: select ports by Shift+dragging a box from an empty spot (step 1 of "Connect many ports at once"), then keep Shift held and drag one of the selected ports. The selected ports move together, **keeping their spacing and order** (the port you grab goes where you drop it). Drop on another side to move them all to that side.
   - This works only when the selected ports are on **the same side of the same device**. If they span devices or sides, or span the inner rows a side wraps into when its ports do not fit in one row, only the port you grab moves.
-  - If you drop past the end of a side, the ports are pulled back inside it, keeping their spacing. If any of them would land on another port, or they do not fit on the side, none of them moves.
+  - If you drop past the end of a side, the ports are pulled back inside it, keeping their spacing. If any of them would land on another port, or they do not fit on the side, none of them moves. The selection stays, so you can try another spot without selecting them again.
   - One Undo puts them all back.
 
 ## 5. Connecting
