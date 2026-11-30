@@ -4,7 +4,7 @@ Signal-Sketch itself is licensed under the MIT License (see [LICENSE](LICENSE)).
 
 ## maxGraph
 
-- Package: `@maxgraph/core` 0.25.1
+- Package: `@maxgraph/core` 0.25.2
 - Purpose: the diagram canvas (drawing, selection, connection handling)
 - License: Apache License 2.0 — the full text is in [licenses/maxGraph-LICENSE.txt](licenses/maxGraph-LICENSE.txt)
 - Project: https://github.com/maxGraph/maxGraph
