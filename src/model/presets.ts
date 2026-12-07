@@ -36,6 +36,8 @@ export const PRESETS: readonly PresetDef[] = [
   { id: 'mic', kind: 'mic', shape: 'roundRect', portGroups: [lan('left')] },
   { id: 'speaker', kind: 'speaker', shape: 'roundRect', portGroups: [g('audio', 'AUDIO', 'in', 'left', 1, 'IN ')] },
   { id: 'amp', kind: 'amp', shape: 'roundRect', portGroups: [lan('left'), g('audio', 'AUDIO', 'in', 'left', 2, 'IN '), g('audio-out', 'AUDIO', 'out', 'right', 2, 'OUT ')] },
+  // DSP は機種ごとに入出力の数が大きく違うので、小さめを既定にし、置いたあとに右のパネルで変える前提
+  { id: 'dsp', kind: 'dsp', shape: 'roundRect', portGroups: [lan('left'), g('audio', 'AUDIO', 'in', 'left', 4, 'IN '), g('audio-out', 'AUDIO', 'out', 'right', 4, 'OUT ')] },
   { id: 'display', kind: 'display', shape: 'roundRect', portGroups: [g('hdmi', 'HDMI', 'in', 'left', 1, 'HDMI '), lan('left')] },
   { id: 'encoder', kind: 'generic', shape: 'roundRect', portGroups: [g('hdmi', 'HDMI', 'in', 'left', 1, 'HDMI '), g('usb', 'USB', 'in', 'left', 1, 'USB '), lan('right')] },
   { id: 'decoder', kind: 'generic', shape: 'roundRect', portGroups: [lan('left'), g('hdmi', 'HDMI', 'out', 'right', 1, 'HDMI ')] },

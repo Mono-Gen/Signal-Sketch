@@ -10,6 +10,7 @@ const PATHS: Record<string, string> = {
   panel: '<rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M7 15h10M7 10h4"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/>',
   amp: '<rect x="2" y="6" width="20" height="12" rx="1.5"/><circle cx="16" cy="12" r="2.5"/><path d="M5 12h6"/>',
+  dsp: '<rect x="2" y="6" width="20" height="12" rx="1.5"/><path d="M5 12q1.75-5 3.5 0t3.5 0t3.5 0t3.5 0"/>',
   generic: '<rect x="3" y="7" width="18" height="10" rx="1.5"/><path d="M7 12h10"/>',
 };
 

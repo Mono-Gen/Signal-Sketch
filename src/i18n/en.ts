@@ -251,6 +251,7 @@ const en: Record<MessageKey, string> = {
   'preset.mic': 'Microphone',
   'preset.speaker': 'Speaker',
   'preset.amp': 'Amplifier',
+  'preset.dsp': 'DSP',
   'preset.display': 'Display',
   'preset.encoder': 'Encoder',
   'preset.decoder': 'Decoder',

@@ -250,6 +250,7 @@ const ja = {
   'preset.mic': 'マイク',
   'preset.speaker': 'スピーカ',
   'preset.amp': 'アンプ',
+  'preset.dsp': 'DSP',
   'preset.display': 'ディスプレイ',
   'preset.encoder': 'エンコーダ',
   'preset.decoder': 'デコーダ',

@@ -24,6 +24,18 @@ describe('PRESETS(標準機器)', () => {
     expect(switchPortGroups(base, 0)[0].count).toBe(8);
   });
 
+  it('DSP は標準にあり、入力4・出力4・LAN1が最初の構成。専用の種別とアイコンを持つ', () => {
+    const dsp = PRESETS.find((x) => x.id === 'dsp')!;
+    expect(dsp.kind).toBe('dsp');
+    expect(KNOWN_ICON_KINDS).toContain('dsp');
+    const ports = expandPortGroups(dsp.portGroups);
+    const count = (signal: string, direction: string) => ports.filter((p) => p.signalType === signal && p.direction === direction).length;
+    expect(count('AUDIO', 'in')).toBe(4);
+    expect(count('AUDIO', 'out')).toBe(4);
+    expect(count('LAN', 'inout')).toBe(1);
+    expect(ports).toHaveLength(9);
+  });
+
   it.each(PRESETS.map((p) => [p.id, p] as const))('%s: ポート定義が有効で、標準の信号種別・アイコンを使っている', (_id, p) => {
     expect(() => expandPortGroups(p.portGroups)).not.toThrow();
     const signals = new Set(DEFAULT_SIGNAL_TYPES.map((s) => s.id));
