@@ -131,6 +131,7 @@ function checkFields(doc: Record<string, unknown>): string[] {
     str(w, 'id', t.id);
     str(w, 'name', t.name);
     str(w, 'kind', t.kind);
+    str(w, 'model', t.model, true);
     oneOf(w, 'shape', t.shape, SHAPE_VALUES);
     str(w, 'iconRef', t.iconRef, true);
     str(w, 'imageId', t.imageId, true);

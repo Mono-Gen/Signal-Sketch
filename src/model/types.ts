@@ -44,6 +44,8 @@ export interface DeviceTemplate {
   name: string;
   /** 既定アイコンの選択に使う機器の種類(camera / amp / switch など) */
   kind: string;
+  /** 登録した機器を置くときの型番。標準機器は持たない(置いた機器ごとの型番とは別に、既定値として使う) */
+  model?: string;
   shape: Shape;
   iconRef?: string;
   /** 登録した機器を置くときに使う画像(図の assets の ID) */

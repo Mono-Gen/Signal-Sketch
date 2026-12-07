@@ -4,7 +4,18 @@ import { createEmptyDocument } from '../../src/model/defaults';
 import { usedAssets } from '../../src/model/imageActions';
 import { autoNodeSize } from '../../src/model/nodeSize';
 import { PRESETS, presetToTemplate } from '../../src/model/presets';
-import { MAX_TEMPLATES, MAX_TEMPLATE_NAME_LENGTH, registerTemplate, removeTemplate } from '../../src/model/templateActions';
+import {
+  duplicateTemplate,
+  MAX_TEMPLATES,
+  MAX_TEMPLATE_KIND_LENGTH,
+  MAX_TEMPLATE_MODEL_LENGTH,
+  MAX_TEMPLATE_NAME_LENGTH,
+  registerTemplate,
+  removeTemplate,
+  templateUsage,
+  updateTemplate,
+  updateTemplatePorts,
+} from '../../src/model/templateActions';
 import type { DeviceTemplate, DiagramDocument, PortGroup } from '../../src/model/types';
 import { validateDocument } from '../../src/model/validate';
 import { parseDocument, serializeDocument } from '../../src/io/fileIo';
@@ -39,16 +50,19 @@ describe('registerTemplate', () => {
     node.imageId = 'img-a';
     node.w = 230;
     node.h = 170;
-    node.model = '登録しない型番';
+    node.model = '  SP-100  ';
+    node.note = '登録しないメモ';
     node.count = 7;
     const before = structuredClone(node);
 
     expect(registerTemplate(PAGE_ID, nodeId, '  天井スピーカー登録  ')(doc).ok).toBe(true);
 
+    // 型番は前後の空白を除いて既定値として登録する。台数・メモは機器ごとの値なので登録しない
     expect(customTemplate(doc)).toEqual({
       id: 'custom-1',
       name: '天井スピーカー登録',
       kind: 'speaker',
+      model: 'SP-100',
       shape: 'roundRect',
       portGroups: override,
       imageId: 'img-a',
@@ -230,5 +244,238 @@ describe('登録画像の保持', () => {
       return { ok: true };
     }).ok).toBe(true);
     expect(store.doc.assets).toEqual({ 'img-a': TINY_PNG });
+  });
+});
+
+/** 登録機器を1つ作り(未使用の状態)、その図とIDを返す */
+function documentWithRegistered(): { doc: DiagramDocument; id: string } {
+  const { doc, nodeId } = documentWithNode();
+  registerTemplate(PAGE_ID, nodeId, '登録A')(doc);
+  // 置いた機器を消して、登録機器を未使用にする
+  expect(removeItems(PAGE_ID, { nodeIds: [nodeId] })(doc).ok).toBe(true);
+  return { doc, id: customTemplate(doc).id };
+}
+
+const groupsB = (): PortGroup[] => [
+  { id: 'lan', signalType: 'LAN', direction: 'inout', side: 'bottom', count: 2, labelPrefix: 'LAN ' },
+  { id: 'in', signalType: 'AUDIO', direction: 'in', side: 'left', count: 4, labelPrefix: 'IN ' },
+];
+
+describe('型番を持つ登録機器を置く', () => {
+  it('置いた機器の型番に、登録機器の型番が入る。型番がなければ空', () => {
+    const { doc, nodeId } = documentWithNode();
+    doc.pages[0].nodes.find((n) => n.id === nodeId)!.model = 'M-1';
+    registerTemplate(PAGE_ID, nodeId, '登録')(doc);
+    const placed = addNodeFromTemplate(PAGE_ID, customTemplate(doc), '新しい機器')(doc).created!;
+    expect(doc.pages[0].nodes.find((n) => n.id === placed)!.model).toBe('M-1');
+
+    const plain = documentWithNode();
+    registerTemplate(PAGE_ID, plain.nodeId, '型番なし')(plain.doc);
+    expect(customTemplate(plain.doc)).not.toHaveProperty('model');
+    const placed2 = addNodeFromTemplate(PAGE_ID, customTemplate(plain.doc), 'x')(plain.doc).created!;
+    expect(plain.doc.pages[0].nodes.find((n) => n.id === placed2)!.model).toBe('');
+  });
+
+  it('型番つきの登録機器を保存して読み込んでも型番が残り、型番が文字列でないファイルは拒否する', () => {
+    const { doc, nodeId } = documentWithNode();
+    doc.pages[0].nodes[0].model = 'M-2';
+    registerTemplate(PAGE_ID, nodeId, '登録')(doc);
+    const parsed = parseDocument(serializeDocument(doc));
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) expect(parsed.doc.deviceTemplates.find((x) => x.id === 'custom-1')!.model).toBe('M-2');
+
+    const bad = JSON.parse(serializeDocument(doc));
+    bad.deviceTemplates.find((x: DeviceTemplate) => x.id === 'custom-1').model = 5;
+    expect(validateDocument(bad).ok).toBe(false);
+  });
+});
+
+describe('templateUsage', () => {
+  it('置いた機器の数と、台数ぶんを含めた合計を数える', () => {
+    const { doc, id } = documentWithRegistered();
+    expect(templateUsage(doc, id)).toEqual({ nodes: 0, units: 0 });
+    const a = addNodeFromTemplate(PAGE_ID, customTemplate(doc), 'a')(doc).created!;
+    addNodeFromTemplate(PAGE_ID, customTemplate(doc), 'b')(doc);
+    doc.pages[0].nodes.find((n) => n.id === a)!.count = 3;
+    expect(templateUsage(doc, id)).toEqual({ nodes: 2, units: 4 });
+  });
+});
+
+describe('updateTemplate', () => {
+  it('名前・種別・型番・画像・大きさを変えられ、空の型番・null の画像・大きさは項目ごと外す。使用中でも変えられる', () => {
+    const { doc, id } = documentWithRegistered();
+    addNodeFromTemplate(PAGE_ID, customTemplate(doc), '使用中')(doc);
+    doc.assets['img-a'] = TINY_PNG;
+
+    const result = updateTemplate(id, { name: ' 新しい名前 ', kind: 'amp', model: 'X-1', imageId: 'img-a', size: { w: 200, h: 100 } })(doc);
+    expect(result.ok).toBe(true);
+    expect(customTemplate(doc)).toMatchObject({ name: '新しい名前', kind: 'amp', model: 'X-1', imageId: 'img-a', size: { w: 200, h: 100 } });
+
+    expect(updateTemplate(id, { model: '', imageId: null, size: null })(doc).ok).toBe(true);
+    const after = customTemplate(doc);
+    expect(after).not.toHaveProperty('model');
+    expect(after).not.toHaveProperty('imageId');
+    expect(after).not.toHaveProperty('size');
+  });
+
+  it('すでに置いた機器の画像・大きさ・型番・名前は変わらない', () => {
+    const { doc, id } = documentWithRegistered();
+    const placed = addNodeFromTemplate(PAGE_ID, customTemplate(doc), '置いた機器')(doc).created!;
+    const before = structuredClone(doc.pages[0].nodes.find((n) => n.id === placed)!);
+    doc.assets['img-a'] = TINY_PNG;
+    updateTemplate(id, { name: '別名', model: 'Z', imageId: 'img-a', size: { w: 999, h: 999 } })(doc);
+    expect(doc.pages[0].nodes.find((n) => n.id === placed)).toEqual(before);
+  });
+
+  it('他の登録名と重なる名前には番号を付け、自分の名前のままなら番号を付けない', () => {
+    const { doc, nodeId } = documentWithNode();
+    registerTemplate(PAGE_ID, nodeId, '登録A')(doc);
+    registerTemplate(PAGE_ID, nodeId, '登録B')(doc);
+    const [a, b] = doc.deviceTemplates.filter((x) => x.id.startsWith('custom-'));
+    expect(updateTemplate(b.id, { name: '登録A' })(doc).ok).toBe(true);
+    expect(doc.deviceTemplates.find((x) => x.id === b.id)!.name).toBe('登録A (2)');
+    expect(updateTemplate(a.id, { name: '登録A' })(doc).ok).toBe(true);
+    expect(doc.deviceTemplates.find((x) => x.id === a.id)!.name).toBe('登録A');
+  });
+
+  it('不正な値は拒否し、何も変えない(名前・種別・型番の長さ、存在しない画像、大きさの範囲)', () => {
+    const { doc, id } = documentWithRegistered();
+    const before = structuredClone(doc);
+    const bads = [
+      { name: '   ' },
+      { name: 'x'.repeat(MAX_TEMPLATE_NAME_LENGTH + 1) },
+      { kind: '  ' },
+      { kind: 'k'.repeat(MAX_TEMPLATE_KIND_LENGTH + 1) },
+      { model: 'm'.repeat(MAX_TEMPLATE_MODEL_LENGTH + 1) },
+      { imageId: 'no-such-image' },
+      { size: { w: 0, h: 10 } },
+      { size: { w: 10, h: 4001 } },
+      { size: { w: 1.5, h: 10 } },
+    ];
+    for (const patch of bads) expect(updateTemplate(id, patch)(doc), JSON.stringify(patch)).toEqual({ ok: false, error: 'invalid-value' });
+    // 1項目が不正なら、同時に指定した正しい項目も反映しない
+    expect(updateTemplate(id, { name: '反映されない', kind: '  ' })(doc).ok).toBe(false);
+    expect(doc).toEqual(before);
+  });
+
+  it('境界値(名前・型番の上限ちょうど、大きさ1と4000)は受け付ける', () => {
+    const { doc, id } = documentWithRegistered();
+    const r = updateTemplate(id, { name: 'n'.repeat(MAX_TEMPLATE_NAME_LENGTH), model: 'm'.repeat(MAX_TEMPLATE_MODEL_LENGTH), size: { w: 1, h: 4000 } })(doc);
+    expect(r.ok).toBe(true);
+  });
+
+  it('標準機器・旧来のテンプレート・不明なIDは対象外', () => {
+    const { doc } = documentWithNode(); // 標準機器 preset-speaker が図に入っている
+    doc.deviceTemplates.push({ id: 'legacy', name: '旧来', kind: 'generic', shape: 'roundRect', portGroups: [] });
+    for (const id of ['preset-speaker', 'legacy', 'nothing']) {
+      expect(updateTemplate(id, { name: 'x' })(doc)).toEqual({ ok: false, error: 'unknown-template' });
+      expect(updateTemplatePorts(id, [])(doc)).toEqual({ ok: false, error: 'unknown-template' });
+      expect(duplicateTemplate(id)(doc)).toEqual({ ok: false, error: 'unknown-template' });
+    }
+  });
+});
+
+describe('updateTemplatePorts', () => {
+  it('未使用の登録機器のポート構成を置き換え、渡した配列とは別の複製を持つ', () => {
+    const { doc, id } = documentWithRegistered();
+    const groups = groupsB();
+    expect(updateTemplatePorts(id, groups)(doc).ok).toBe(true);
+    expect(customTemplate(doc).portGroups).toEqual(groupsB());
+    groups[0].count = 99;
+    expect(customTemplate(doc).portGroups[0].count).toBe(2);
+  });
+
+  it('1台でも置いてあれば拒否する。複製すれば編集できる', () => {
+    const { doc, id } = documentWithRegistered();
+    addNodeFromTemplate(PAGE_ID, customTemplate(doc), '使用中')(doc);
+    const before = structuredClone(doc);
+    expect(updateTemplatePorts(id, groupsB())(doc)).toEqual({ ok: false, error: 'template-in-use' });
+    expect(doc).toEqual(before);
+
+    const copy = duplicateTemplate(id)(doc).created!;
+    expect(updateTemplatePorts(copy, groupsB())(doc).ok).toBe(true);
+  });
+
+  it('不正なポート構成は拒否し、何も変えない(未定義の信号・ID重複・負の数・小数・上限超え・不正な辺)', () => {
+    const { doc, id } = documentWithRegistered();
+    const before = structuredClone(doc);
+    const base = groupsB()[0];
+    const bads: PortGroup[][] = [
+      [{ ...base, signalType: 'NO-SUCH' }],
+      [base, { ...base }],
+      [{ ...base, count: -1 }],
+      [{ ...base, count: 1.5 }],
+      [{ ...base, count: 5001 }],
+      [{ ...base, side: 'middle' as never }],
+    ];
+    for (const groups of bads) expect(updateTemplatePorts(id, groups)(doc), JSON.stringify(groups)).toEqual({ ok: false, error: 'invalid-port-groups' });
+    expect(doc).toEqual(before);
+  });
+
+  it('ポートなし(空の配列)は受け付ける', () => {
+    const { doc, id } = documentWithRegistered();
+    expect(updateTemplatePorts(id, [])(doc).ok).toBe(true);
+    expect(customTemplate(doc).portGroups).toEqual([]);
+  });
+});
+
+describe('duplicateTemplate', () => {
+  it('新しい custom-* を作り、全項目を複製する。画像は共有して assets は増えず、元は変わらない', () => {
+    const { doc, nodeId } = documentWithNode();
+    doc.assets['img-a'] = TINY_PNG;
+    const node = doc.pages[0].nodes.find((n) => n.id === nodeId)!;
+    node.imageId = 'img-a';
+    node.model = 'M-9';
+    registerTemplate(PAGE_ID, nodeId, '登録A')(doc);
+    const src = structuredClone(customTemplate(doc));
+    const assetsBefore = Object.keys(doc.assets);
+
+    const r = duplicateTemplate(src.id)(doc);
+    expect(r.ok).toBe(true);
+    const copy = doc.deviceTemplates.find((x) => x.id === r.created)!;
+    expect(copy.id).toBe('custom-2');
+    expect(copy).toEqual({ ...src, id: 'custom-2', name: '登録A (2)' });
+    expect(Object.keys(doc.assets)).toEqual(assetsBefore);
+    expect(doc.deviceTemplates.find((x) => x.id === src.id)).toEqual(src);
+  });
+
+  it('複製の複製は番号が進み、複製を編集しても元に影響しない', () => {
+    const { doc, id } = documentWithRegistered();
+    const c1 = duplicateTemplate(id)(doc).created!;
+    duplicateTemplate(id)(doc);
+    const names = doc.deviceTemplates.filter((x) => x.id.startsWith('custom-')).map((x) => x.name);
+    expect(names).toEqual(['登録A', '登録A (2)', '登録A (3)']);
+    updateTemplatePorts(c1, groupsB())(doc);
+    expect(doc.deviceTemplates.find((x) => x.id === id)!.portGroups).not.toEqual(groupsB());
+  });
+
+  it('上限に達していれば、何も追加せずに拒否する', () => {
+    const { doc, id } = documentWithRegistered();
+    while (doc.deviceTemplates.length < MAX_TEMPLATES) {
+      doc.deviceTemplates.push({ id: `legacy-${doc.deviceTemplates.length}`, name: 'x', kind: 'generic', shape: 'roundRect', portGroups: [] });
+    }
+    expect(duplicateTemplate(id)(doc)).toEqual({ ok: false, error: 'too-many-templates' });
+    expect(doc.deviceTemplates).toHaveLength(MAX_TEMPLATES);
+  });
+});
+
+describe('元に戻す1回で戻る(ストア経由)', () => {
+  it('編集・ポート変更・複製を、それぞれ1回の元に戻すで戻せる', () => {
+    const { doc, id } = documentWithRegistered();
+    const store = new DocumentStore(doc);
+    const find = () => store.doc.deviceTemplates.find((x) => x.id === id)!;
+    expect(store.apply(updateTemplate(id, { name: '変更後' })).ok).toBe(true);
+    expect(find().name).toBe('変更後');
+    store.undo();
+    expect(find().name).toBe('登録A');
+
+    expect(store.apply(updateTemplatePorts(id, groupsB())).ok).toBe(true);
+    store.undo();
+    expect(find().portGroups).not.toEqual(groupsB());
+
+    const count = store.doc.deviceTemplates.length;
+    expect(store.apply(duplicateTemplate(id)).ok).toBe(true);
+    store.undo();
+    expect(store.doc.deviceTemplates).toHaveLength(count);
   });
 });

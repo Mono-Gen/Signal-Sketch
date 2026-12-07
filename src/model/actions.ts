@@ -71,7 +71,7 @@ function templatePlacementSize(
   template: DeviceTemplate,
   label: string,
 ): { w: number; h: number } | null {
-  const minimum = autoNodeSize({ groups: template.portGroups, label, model: '', grid: doc.grid.size });
+  const minimum = autoNodeSize({ groups: template.portGroups, label, model: template.model ?? '', grid: doc.grid.size });
   if (minimum.w > pageSize.w || minimum.h > pageSize.h) return null;
   const preferred = template.size ?? { w: minimum.w, h: Math.max(minimum.h, DEFAULT_NODE_HEIGHT) };
   return {
@@ -197,7 +197,7 @@ export function addNodeFromTemplate(
       id,
       templateId: tpl.id,
       label,
-      model: '',
+      model: tpl.model ?? '',
       x: pos.x,
       y: pos.y,
       w: size.w,
@@ -427,7 +427,8 @@ function pruneStalePlacements(node: DiagramNode, groups: readonly PortGroup[]): 
   if (Object.keys(node.portPlacements).length === 0) delete node.portPlacements;
 }
 
-function validGroups(doc: DiagramDocument, groups: readonly PortGroup[]): boolean {
+/** ポート構成が有効か(個数の上限・展開・信号種別・辺・方向・接頭辞・接続数の指定)。テンプレートの編集からも使う */
+export function validGroups(doc: DiagramDocument, groups: readonly PortGroup[]): boolean {
   if (exceedsPortLimit(groups, 1)) return false; // 個数が巨大なまま展開して固まらないよう、先に上限を確認する
   try {
     expandPortGroups(groups);
