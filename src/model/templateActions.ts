@@ -22,7 +22,7 @@ export function isCustomTemplateId(id: string): boolean {
 }
 
 /** 同名の登録がある場合に、`名称 (2)` から順に最初の空きを選ぶ */
-function uniqueRegistrationName(name: string, existing: readonly string[]): string {
+export function uniqueRegistrationName(name: string, existing: readonly string[]): string {
   const names = new Set(existing);
   if (!names.has(name)) return name;
   let suffix = 2;

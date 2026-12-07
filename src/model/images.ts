@@ -29,7 +29,8 @@ export function isImageDataUri(value: unknown): value is string {
 
 /** 画像の ID として使える文字列か */
 export function isAssetId(value: unknown): boolean {
-  return typeof value === 'string' && ASSET_ID.test(value);
+  // `__proto__` は通常のオブジェクトへの代入が無視され、画像が失われて参照だけが残るため使えない
+  return typeof value === 'string' && ASSET_ID.test(value) && value !== '__proto__';
 }
 
 /** data URI の本文(base64)をバイト列にする。復号できなければ null */

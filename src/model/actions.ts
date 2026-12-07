@@ -8,6 +8,7 @@ import { exceedsPortLimit, expandPortGroups, expandUnits } from './ports';
 import { alongRange } from './portLayout';
 import { isValidPageSize, itemsOutside } from './pageSize';
 import { getNodePorts, getPage, getTemplate, layoutNodePorts, portFooterExtra, portHeaderExtra } from './query';
+import type { LibraryImportSummary } from './deviceLibrary';
 import { MAX_TEMPLATES } from './templateActions';
 import type { DeviceTemplate, DiagramDocument, DiagramNode, PortGroup, PortRef, Side } from './types';
 
@@ -54,6 +55,8 @@ export interface ActionResult {
   createdFrameIds?: string[];
   /** ページを小さくできない理由: はみ出す機器・枠の名称(page-too-small のとき) */
   blockers?: string[];
+  /** 機器ライブラリの取り込みの結果(取り込みのとき) */
+  libraryImport?: LibraryImportSummary;
   /** 機器一覧の読み込みで、ページに収まらず置けなかった機器の名称(すべて置けなかったときは import-no-space の blockers にも入る) */
   unplaced?: string[];
 }
