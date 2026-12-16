@@ -146,6 +146,8 @@ Select a device and the "Ports" section lists its port **groups**. Each group ha
 - Lines are routed automatically when you connect them. Select a line and drag its **handle** (in the middle of a segment) to **reroute it by hand**. The route you draw is remembered: it stays after you save and reopen the file and after other operations redraw the diagram (and Undo reverts it). When both end devices move together (a whole frame, or a multi-selection), the route moves with them. If **only one end** moves, or the size or ports change so that an end's position changes, the old route no longer fits, so that line goes back to automatic routing (reroute it again).
 - A line's color follows the signal type of its output-side port.
 
+<!-- fig:reroute -->
+
 ### Connecting many ports at once
 
 Connect devices with several units, or devices with a row of identical ports (such as a switch), in a single operation.
@@ -270,7 +272,6 @@ Create a first draft of a diagram (devices and frames) from a quote or an equipm
 - A diagram is a single page. Multiple pages are not supported.
 - SVG images, cropping and rotating are not supported. An image can be up to 5 MB and 40 million pixels as a file, and is shrunk to at most 640 px on its longest side when added (enlarging it makes it blurry). One diagram can hold up to 50 images, 5 MB in total.
 - Devices registered under "Devices in this diagram" cannot be renamed or edited (delete and register again). Registrations are usable only inside that diagram file.
-- You cannot adjust line routes by hand.
 - There are size limits (they keep the screen from freezing). Per device: a quantity of 1 to 999 and at most 5000 ports in total. Per page: 2000 devices, 20000 ports in total and 20000 connections. A diagram file can be up to 20 MB, and a device-list CSV up to 5 MB (10000 data rows). Files over a limit cannot be opened.
 - While dragging a frame, the devices inside do not follow; they all move when you drop it.
 - Firefox and Safari have not been checked.
