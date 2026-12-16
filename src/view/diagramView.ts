@@ -1,3 +1,4 @@
+import { frameTouchesRect, isCrossingDrag, polylineTouchesRect, rectsTouch, type Rect } from './crossingSelect';
 import { Cell, CellState, ConnectionHandler, EventObject, GeometryChange, Graph, InternalEvent, Point, PopupMenuHandler, RubberBandHandler, SelectionCellsHandler, TooltipHandler, VertexHandler, getDefaultPlugins } from '@maxgraph/core';
 import { t } from '../i18n';
 import { findPortByRef, getNodePorts, headerShift, layoutNodePorts } from '../model/query';
@@ -101,6 +102,7 @@ export class DiagramView {
     this.graph = new Graph(container, undefined, [...getDefaultPlugins(), RubberBandHandler]);
     this.configure();
     this.restrictRubberBandToPrimaryButton();
+    this.installCrossingSelection();
     this.ports = new PortInteractions(
       {
         container,
@@ -270,6 +272,56 @@ export class DiagramView {
       if (me.getEvent().button !== 0) return;
       original(sender, me);
     };
+  }
+
+  /**
+   * 範囲選択を CAD と同じにする。左から右へのドラッグは、完全に囲んだものだけを選ぶ(従来どおり)。
+   * 右から左へのドラッグは、範囲に触れたものを選ぶ(交差選択)。配線だけをまとめて選ぶとき、
+   * 線を横切るように右から左へ引けば、両端の機器は選ばれない。枠は輪郭に触れたときだけ選ぶ。
+   * 枠の見た目も、交差選択は破線・緑(index.html の .mxRubberband.crossing)にして区別する。
+   */
+  private installCrossingSelection(): void {
+    const rb = this.graph.getPlugin('RubberBandHandler') as RubberBandHandler;
+    let crossing = false;
+    const update = rb.update.bind(rb);
+    rb.update = (x, y) => {
+      crossing = rb.first ? isCrossingDrag(rb.first.x, x) : false;
+      update(x, y);
+      rb.div?.classList.toggle('crossing', crossing);
+    };
+    const execute = rb.execute.bind(rb);
+    rb.execute = (evt) => {
+      if (!crossing) {
+        execute(evt);
+        return;
+      }
+      crossing = false;
+      const cells = this.cellsTouching({ x: rb.x, y: rb.y, w: rb.width, h: rb.height });
+      this.graph.selectCellsForEvent(cells, evt);
+    };
+  }
+
+  /** 範囲に触れている、選べるセル(機器・メモは範囲、枠は輪郭、線は経路で判定する) */
+  private cellsTouching(r: Rect): Cell[] {
+    const result: Cell[] = [];
+    const parent = this.graph.getDefaultParent();
+    for (const cell of parent.getChildren()) {
+      const state = this.graph.getView().getState(cell);
+      if (!state || !cell.isVisible() || !this.graph.isCellSelectable(cell)) continue;
+      const id = cell.getId() as string;
+      const box = { x: state.x, y: state.y, w: state.width, h: state.height };
+      let hit = false;
+      if (this.edgeByCell.has(id)) {
+        const pts = state.absolutePoints.filter((p): p is Point => p !== null);
+        hit = polylineTouchesRect(pts, r);
+      } else if (this.frameByCell.has(id)) {
+        hit = frameTouchesRect(box, r);
+      } else {
+        hit = rectsTouch(box, r);
+      }
+      if (hit) result.push(cell);
+    }
+    return result;
   }
 
   private configure(): void {

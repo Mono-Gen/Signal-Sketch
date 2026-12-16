@@ -87,6 +87,7 @@
     aside h2 { font-size: 14px; margin: 0 0 6px; }
     aside h3 { font-size: 12px; margin: 14px 0 6px; color: var(--muted); }
     /* 範囲選択の枠(maxGraph の RubberBandHandler が使う)。ポートの枠選択(破線)と見分けやすいよう、実線の薄い塗り */
+    .mxRubberband.crossing { border: 1px dashed var(--ok); background: var(--ok); }
     .mxRubberband { position: absolute; overflow: hidden; border: 1px solid var(--accent); background: var(--accent); opacity: 0.2; pointer-events: none; z-index: 10; }
     dialog.row-dialog { border: 1px solid var(--border); border-radius: 6px; background: var(--panel); color: var(--text); padding: 16px 20px; min-width: 280px; }
     dialog.row-dialog::backdrop { background: rgba(0, 0, 0, 0.4); }

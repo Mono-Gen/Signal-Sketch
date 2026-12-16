@@ -59,7 +59,11 @@ If the devices do not fit, you can enlarge the page (the drawing area). With not
 
 ### Select several devices and delete them together
 
-- **Drag on an empty spot** to draw a box. Devices, frames and lines that fit **completely inside** the box are selected (merely touching is not enough). You cannot start from an empty spot inside a frame (that would move the frame); draw the box from outside it.
+- **Drag on an empty spot** to draw a box and select devices, frames and lines. The direction you drag decides what is selected (the same as in CAD).
+  - **Drag from left to right** (blue solid box): only what fits **completely inside** the box is selected. Merely touching is not enough.
+  - **Drag from right to left** (green dashed box): everything the box **touches** is selected. To select only wires, draw a thin box across them from right to left, without touching any device; then press Delete to remove just those lines.
+  - A frame (group) is selected **only when the box touches its outline**. Boxing just the empty inside of a frame does not select it.
+  - You cannot start from an empty spot inside a frame (that would move the frame); draw the box from outside it.
 - **Ctrl (Cmd on Mac) or Shift + click** adds to or removes from the selection. **Ctrl+A** selects everything.
 - With two or more selected, the right panel shows the count. **Delete** (or the Delete button) removes them together, and one Undo brings them back. Copy and duplicate (next section) also work on everything selected.
 - With two or more devices selected, **Change together** in the panel sets the **name, model, quantity, width and height** of all of them at once. A field shows the shared value when all selected devices agree, and is blank (with a faint "Mixed values") when they differ. **Only the fields you edit** are applied; the rest stay as they are. It also works on a mix of device types. One Undo reverts all of them. Clearing the quantity field means "leave unchanged" (to remove the quantity mark, select the devices one by one).
@@ -251,7 +255,7 @@ Create a first draft of a diagram (devices and frames) from a quote or an equipm
 | Ctrl+C / Ctrl+V | Copy / paste the selected devices and frames |
 | Ctrl+D | Duplicate the selected devices and frames in place |
 | Ctrl+S | Save |
-| Drag (empty spot) | Select the devices, frames and lines inside the box |
+| Drag (empty spot) | Left to right: select what is completely inside the box. Right to left: select devices and lines the box touches, and frames whose outline it touches |
 | Ctrl+click / Shift+click | Add to / remove from the selection |
 | Shift+drop (device from the palette) | Choose count, direction and gap, and add them in a row |
 | Ctrl+wheel | Zoom around the mouse pointer |
