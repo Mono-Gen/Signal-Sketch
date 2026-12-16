@@ -40,7 +40,7 @@ Not yet available: multiple pages, direct `.pptx` export.
 
 ## Using it
 
-Build it (see [Development](#development)), then open `dist/index.html` in Edge or Chrome. It starts with an empty diagram. See the user guide: [English](docs/manual_EN.md) / [日本語](docs/manual_JP.md).
+Build it (see [Development](#development)), then open `dist/index.html` in Edge or Chrome. It starts with an empty diagram. See the user guide: [English](docs/manual_EN.md) / [日本語](docs/manual_JP.md). An illustrated HTML version is also provided ([English](docs/manual_EN.html) / [日本語](docs/manual_JP.html)); GitHub shows HTML as source, so download or clone the repository and open the file in a browser. The Markdown files are the source: after editing them, run `npm run manual` to regenerate the HTML.
 
 Samples (all device names and model numbers in them are fictitious):
 
