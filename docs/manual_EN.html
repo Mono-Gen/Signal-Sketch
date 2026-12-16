@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
+<title>Signal-Sketch User Guide</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1f2933; --muted: #5f6c7b; --line: #d5dbe3;
+    --panel: #f3f6fa; --accent: #1f6feb; --ok: #1a8f4c; --warn: #b7791f;
+    --dev-fill: #ffffff; --dev-stroke: #2b3440; --lan: #1a9a4f; --hdmi: #6b8fd6; --audio: #f06a9b;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14181d; --fg: #e6eaef; --muted: #9aa6b4; --line: #333c47;
+      --panel: #1d232b; --accent: #5aa0ff; --ok: #4cc380; --warn: #e0a84a;
+      --dev-fill: #1d232b; --dev-stroke: #aeb8c4; --lan: #3ccf7a; --hdmi: #8fb0ee; --audio: #ff8fb8;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 12px; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.8 "Yu Gothic UI", "Meiryo", system-ui, sans-serif; }
+  .layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1160px; margin: 0 auto; }
+  nav { position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto;
+    padding: 20px 12px; border-right: 1px solid var(--line); font-size: 14px; }
+  nav b { display: block; margin: 0 8px 8px; }
+  nav a { display: block; padding: 3px 8px; color: var(--muted); text-decoration: none; border-radius: 6px; line-height: 1.5; }
+  nav a.l2 { margin-top: 6px; color: var(--fg); }
+  nav a.l3 { padding-left: 22px; font-size: 13px; }
+  nav a:hover { background: var(--panel); color: var(--fg); }
+  nav .lang { margin: 16px 8px 0; padding-top: 12px; border-top: 1px solid var(--line); }
+  nav .lang a { display: inline; padding: 0; color: var(--accent); }
+  main { padding: 24px 32px 80px; min-width: 0; }
+  h1 { font-size: 28px; margin: 0 0 8px; }
+  h2 { font-size: 22px; margin: 48px 0 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+  h3 { font-size: 17px; margin: 28px 0 8px; }
+  code { font-family: Consolas, monospace; font-size: .9em; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; word-break: break-word; }
+  a { color: var(--accent); }
+  figure { margin: 16px 0 24px; padding: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+  figure svg { display: block; width: 100%; height: auto; }
+  figcaption { margin-top: 8px; font-size: 14px; color: var(--muted); }
+  .tbl { overflow-x: auto; margin: 12px 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  th, td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--panel); }
+  ul, ol { padding-left: 1.6em; }
+  li { margin: 4px 0; }
+  ol.steps { counter-reset: s; list-style: none; padding: 0; }
+  ol.steps > li { counter-increment: s; position: relative; padding-left: 40px; margin: 10px 0; }
+  ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: 4px; width: 26px; height: 26px;
+    border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: 14px;
+    text-align: center; line-height: 26px; }
+  svg text { font-family: "Yu Gothic UI", "Meiryo", system-ui, sans-serif; fill: var(--fg); }
+  svg .dev { fill: var(--dev-fill); stroke: var(--dev-stroke); stroke-width: 1.5; }
+  svg .area { fill: var(--bg); stroke: var(--line); stroke-width: 1.5; }
+  svg .small { font-size: 12.5px; fill: var(--muted); }
+  svg .tag { font-size: 13px; font-weight: 700; fill: #fff; }
+  svg .badge { fill: var(--accent); }
+  @media (max-width: 800px) {
+    .layout { grid-template-columns: 1fr; }
+    nav { position: static; height: auto; max-height: 40vh; border-right: 0; border-bottom: 1px solid var(--line); }
+    main { padding: 16px; }
+  }
+  @media print { nav { display: none; } .layout { display: block; } h2 { break-after: avoid; } figure { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav>
+<b>Contents</b>
+<a class="l2" href="#s1">1. Starting</a>
+<a class="l2" href="#s2">2. Screen</a>
+<a class="l3" href="#s3">Zooming the view</a>
+<a class="l3" href="#s4">Page size</a>
+<a class="l2" href="#s5">3. Placing devices</a>
+<a class="l3" href="#s6">Place several devices at once (in a row)</a>
+<a class="l3" href="#s7">Select several devices and delete them together</a>
+<a class="l3" href="#s8">Right-click menu</a>
+<a class="l3" href="#s9">Copy and duplicate</a>
+<a class="l3" href="#s10">Device size and images</a>
+<a class="l3" href="#s11">Register a device in "In this diagram"</a>
+<a class="l3" href="#s12">Devices with a quantity of two or more</a>
+<a class="l2" href="#s13">4. Port settings</a>
+<a class="l2" href="#s14">5. Connecting</a>
+<a class="l3" href="#s15">Connecting many ports at once</a>
+<a class="l2" href="#s16">6. Issues</a>
+<a class="l2" href="#s17">7. Frames (groups)</a>
+<a class="l3" href="#s18">Notes (text only)</a>
+<a class="l2" href="#s19">8. Editing the legend (signal types)</a>
+<a class="l2" href="#s20">9. Saving, opening and exporting</a>
+<a class="l3" href="#s21">Importing a device list (CSV)</a>
+<a class="l2" href="#s22">10. Keyboard</a>
+<a class="l2" href="#s23">11. Known limitations</a>
+<div class="lang"><a href="manual_JP.html">日本語</a></div>
+</nav>
+<main>
+<h1>Signal-Sketch User Guide</h1>
+<p>An app for drawing audio, video, control and network system diagrams. Place devices and connect ports with the mouse: lines are routed automatically and colored by signal type.</p>
+<h2 id="s1">1. Starting</h2>
+<ul><li>Double-click <code>index.html</code> (a single file) to open it in a browser.</li><li>No installation, web server or network connection is needed.</li><li><strong>Edge or Chrome is recommended</strong>, because they provide a save dialog. In Firefox and Safari, saving becomes a download (not verified).</li><li>Diagram data stays on your computer. Nothing is sent elsewhere.</li><li>It starts with an empty diagram. A sample diagram, <a href="sample_diagram.json">docs/sample_diagram.json</a>, can be loaded with "Open" (all device names and model numbers in it are fictitious).</li></ul>
+<h2 id="s2">2. Screen</h2>
+<figure>
+<svg viewBox="0 0 720 360" role="img" aria-label="The four areas of the screen: toolbar on top, palette on the left, diagram in the middle, properties on the right">
+  <rect class="area" x="10" y="10" width="700" height="340" rx="8"/>
+  <rect class="area" x="10" y="10" width="700" height="48" rx="8" style="fill:var(--panel)"/>
+  <g class="small">
+    <text x="26" y="39">New</text><text x="70" y="39">Open</text><text x="108" y="39">Save</text>
+    <text x="150" y="39">Export</text><text x="190" y="39">Issues</text><text x="256" y="39">Undo</text>
+    <text x="340" y="39">Zoom</text><text x="640" y="39">Language / Theme</text>
+  </g>
+  <rect class="area" x="10" y="58" width="130" height="292" style="fill:var(--panel)"/>
+  <g class="small">
+    <rect class="dev" x="22" y="84" width="106" height="24" rx="4"/><text x="34" y="100">Frame</text>
+    <rect class="dev" x="22" y="118" width="106" height="24" rx="4"/><text x="34" y="134">PC</text>
+    <rect class="dev" x="22" y="152" width="106" height="24" rx="4"/><text x="34" y="168">Speaker</text>
+    <rect class="dev" x="22" y="186" width="106" height="24" rx="4"/><text x="34" y="202">Switch</text>
+  </g>
+  <rect class="area" x="570" y="58" width="140" height="292" style="fill:var(--panel)"/>
+  <g class="small">
+    <text x="582" y="82">Settings</text>
+    <rect class="dev" x="582" y="94" width="116" height="22" rx="4"/><text x="590" y="109">Name</text>
+    <rect class="dev" x="582" y="124" width="116" height="22" rx="4"/><text x="590" y="139">Model</text>
+    <rect class="dev" x="582" y="154" width="116" height="22" rx="4"/><text x="590" y="169">Qty</text>
+  </g>
+  <rect x="150" y="68" width="410" height="250" rx="4" style="fill:var(--bg);stroke:var(--line);stroke-dasharray:4 4"/>
+  <rect class="dev" x="180" y="120" width="90" height="46" rx="6"/><text x="196" y="148" style="font-size:13px">Laptop</text>
+  <rect class="dev" x="430" y="200" width="100" height="46" rx="6"/><text x="446" y="228" style="font-size:13px">Display</text>
+  <path d="M270 143 H350 V223 H430" fill="none" stroke="var(--hdmi)" stroke-width="3"/>
+  <g class="small"><line x1="160" y1="332" x2="188" y2="332" stroke="var(--hdmi)" stroke-width="3"/><text x="194" y="336">HDMI</text>
+    <line x1="240" y1="332" x2="268" y2="332" stroke="var(--lan)" stroke-width="3"/><text x="274" y="336">LAN</text>
+    <text x="330" y="336">← Legend (signal colors)</text></g>
+  <g>
+    <circle class="badge" cx="400" cy="12" r="13"/><text class="tag" x="395" y="17">1</text>
+    <circle class="badge" cx="75" cy="250" r="13"/><text class="tag" x="70" y="255">2</text>
+    <circle class="badge" cx="355" cy="95" r="13"/><text class="tag" x="350" y="100">3</text>
+    <circle class="badge" cx="640" cy="260" r="13"/><text class="tag" x="635" y="265">4</text></g>
+</svg>
+<figcaption>Schematic of the screen (the real look differs a little).</figcaption>
+</figure>
+<div class="tbl"><table><thead><tr><th>Area</th><th>Contents</th></tr></thead><tbody><tr><td>Top</td><td>Toolbar (New, Open, Save, exports, Import device list, Issues, Undo, Redo, Delete, Snap to grid, zoom, language switch, theme switch)</td></tr><tr><td>Left</td><td>Palette (frames, standard devices, devices in this diagram)</td></tr><tr><td>Center</td><td>The diagram (1280x720, 16:9 at first; the size can be changed), with the legend below</td></tr><tr><td>Right</td><td>Properties (settings of the selection; with nothing selected, the issues list and the legend editor)</td></tr></tbody></table></div>
+<p>On first launch, the language follows your browser's preferred (first) language: Japanese if it is Japanese, English otherwise. Switch it with the "English / 日本語" button; your choice is remembered and takes priority from then on. Only the UI text changes; device names and model numbers you typed stay as they are.</p>
+<p>The "Theme" button cycles through Auto (follows your OS light/dark setting), Light and Dark. Your choice is remembered, except for Auto. SVG and PNG use the current theme and its background. In Dark, signal colors that are hard to see are lightened on screen and in exports; saved signal colors remain unchanged.</p>
+<h3 id="s3">Zooming the view</h3>
+<ul><li>Use "Zoom out" / "Zoom in" in the toolbar (25% to 300%), "100%" (back to actual size) and "Fit" (shrinks the diagram to fit the window; it never enlarges).</li><li><strong>Ctrl+wheel</strong> zooms around the mouse pointer (a trackpad pinch works too). The plain wheel scrolls. <strong>Dragging with the middle button</strong> also moves the view.</li><li>Zoom only changes the display. The diagram data, the saved file, and the SVG/PNG/CSV exports are unaffected.</li></ul>
+<h3 id="s4">Page size</h3>
+<p>If the devices do not fit, you can enlarge the page (the drawing area). With nothing selected, use "Page size" in the right panel.</p>
+<ul><li><strong>Standard</strong>: 1280x720 / 1920x1080 / 2560x1440 (all 16:9, the same ratio as a PowerPoint slide).</li><li><strong>Custom</strong>: choose "Custom" to type a width and height (width 640-4000, height 360-4000; rounded to the grid). Ratios other than 16:9 are allowed.</li><li>A larger page makes the text relatively smaller once pasted onto a slide.</li><li>You can only shrink the page as far as all devices and frames still fit. If something would stick out, the size stays and its name is shown at the top right.</li><li>Changes can be undone. The size is saved, and the SVG/PNG exports use it.</li></ul>
+<h2 id="s5">3. Placing devices</h2>
+<figure>
+<svg viewBox="0 0 720 200" role="img" aria-label="Drag a device from the palette onto the diagram">
+  <rect class="area" x="10" y="10" width="170" height="180" rx="8" style="fill:var(--panel)"/>
+  <text class="small" x="24" y="34">Palette</text>
+  <rect class="dev" x="24" y="46" width="142" height="30" rx="4"/><text x="40" y="66" style="font-size:13px">PC</text>
+  <rect class="dev" x="24" y="86" width="142" height="30" rx="4" style="stroke:var(--accent);stroke-width:3"/><text x="40" y="106" style="font-size:13px">Display</text>
+  <rect class="dev" x="24" y="126" width="142" height="30" rx="4"/><text x="40" y="146" style="font-size:13px">Switch</text>
+  <rect class="area" x="260" y="10" width="450" height="180" rx="8"/>
+  <text class="small" x="274" y="34">Diagram</text>
+  <path d="M170 101 C 220 101, 250 101, 380 101" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="6 5"/>
+  <polygon points="380,93 396,101 380,109" fill="var(--accent)"/>
+  <rect x="410" y="76" width="130" height="50" rx="6" style="fill:var(--dev-fill);stroke:var(--accent);stroke-width:2;stroke-dasharray:5 4"/>
+  <text x="430" y="106" style="font-size:13px">Display</text>
+  <text x="200" y="86" style="font-size:13px;fill:var(--accent);font-weight:700">Drag</text>
+  <text x="560" y="106" class="small">← drop anywhere</text>
+</svg>
+<figcaption>Drag a palette item to any place on the diagram.</figcaption>
+</figure>
+<ul><li><strong>Click</strong> a palette item to add it at a free spot, or <strong>drag</strong> it to place it where you want.</li><li>Standard devices: generic device, PC, touch panel, camera, microphone, speaker, amplifier, DSP, display, encoder, decoder, and switch (8 ports). A DSP starts with 4 inputs, 4 outputs and 1 LAN port; change the number of ports in the right panel after placing it. You can change the number of ports of a switch in the right panel after placing it (24 ports, 48 ports and so on).</li><li>Drag a device to move it. Positions and sizes snap to a <strong>10 px grid</strong> (toggle with "Snap to grid" in the toolbar).</li><li>Select a device to edit its <strong>name, model and quantity</strong> in the right panel. A value is committed when you leave the field or press Tab.</li></ul>
+<h3 id="s6">Place several devices at once (in a row)</h3>
+<ul><li><strong>Hold Shift while dropping</strong> a device from the palette to open "Add in a row". Choose the <strong>count</strong> (1–99), the <strong>direction</strong> (side by side / stacked) and the <strong>gap</strong> (px), then press "Add". Devices with the same name are placed in a row, starting at the drop position.</li><li>The gap is a minimum. With grid snapping on, the step is rounded up to a multiple of the grid so every device lands on the grid.</li><li>If you drop where the row would run past the page edge, it is shifted inward. If the row cannot fit on the page at all, nothing is added and the reason appears at the top right.</li><li>All added devices are selected, and one Undo removes them together. The last count, direction and gap are the defaults the next time. Frames are not affected.</li></ul>
+<h3 id="s7">Select several devices and delete them together</h3>
+<ul><li><strong>Drag on an empty spot</strong> to draw a box. Devices, frames and lines that fit <strong>completely inside</strong> the box are selected (merely touching is not enough). You cannot start from an empty spot inside a frame (that would move the frame); draw the box from outside it.</li><li><strong>Ctrl (Cmd on Mac) or Shift + click</strong> adds to or removes from the selection. <strong>Ctrl+A</strong> selects everything.</li><li>With two or more selected, the right panel shows the count. <strong>Delete</strong> (or the Delete button) removes them together, and one Undo brings them back. Copy and duplicate (next section) also work on everything selected.</li><li>With two or more devices selected, <strong>Change together</strong> in the panel sets the <strong>name, model, quantity, width and height</strong> of all of them at once. A field shows the shared value when all selected devices agree, and is blank (with a faint "Mixed values") when they differ. <strong>Only the fields you edit</strong> are applied; the rest stay as they are. It also works on a mix of device types. One Undo reverts all of them. Clearing the quantity field means "leave unchanged" (to remove the quantity mark, select the devices one by one).</li><li>When the selected devices have <strong>exactly the same port layout</strong>, the Ports section also applies to all of them at once (signal, direction, side, count, connections, prefix, adding and removing groups). If you mix devices with different layouts, they cannot be changed together, so select devices with the same layout. If some lines would be removed, you are asked to confirm first.</li><li>With two or more devices selected, the right panel shows <strong>Align / distribute</strong> buttons. <strong>Align left, Center horizontally, Align right, Align top, Center vertically, Align bottom</strong> line the devices up with the rectangle that surrounds the whole selection. <strong>Space evenly (horizontal / vertical)</strong> needs three or more devices: the two outermost devices stay put and the gaps between devices are made equal. When grid snap is on, the resulting positions are rounded to the grid (centering and even spacing can be off by up to half a grid step). Frames are not moved. One Undo reverts the change.</li><li>Shift + drag on an empty spot selects <strong>ports</strong> instead of devices (see "Connect many ports at once").</li></ul>
+<h3 id="s8">Right-click menu</h3>
+<p>Right-click on the diagram to open a menu with the actions available at that spot (the same actions as the shortcuts and the panel buttons).</p>
+<ul><li><strong>On a device, frame or line</strong>: Copy, Duplicate, Delete. With two or more devices selected, Align and Space evenly are also shown (Space evenly needs three or more devices). Right-clicking something that is not selected selects just that item first; right-clicking something that is already selected (even among several) keeps the selection.</li><li><strong>On an empty spot</strong>: Paste (when something has been copied) and Select all.</li><li>Close it with Esc, by clicking outside, or by scrolling or resizing the window. From the keyboard, use Up/Down/Home/End to choose an item and Enter to run it.</li><li>Over the panel, the toolbar and dialogs, the browser's own menu is left as it is.</li></ul>
+<h3 id="s9">Copy and duplicate</h3>
+<ul><li>Select devices or frames, then press <strong>Ctrl+C</strong> to copy and <strong>Ctrl+V</strong> to paste. <strong>Ctrl+D</strong> duplicates in place.</li><li>Name, model, quantity, port setup and port positions carry over. Connections between the copied devices are copied too (connections to devices outside the selection are not).</li><li>Devices are pasted a little to the lower right each time. A frame is copied with the devices inside it, and pasted where it overlaps other devices and frames as little as possible.</li><li>Ctrl+drag is an ordinary move, not a copy. Copying works only within the same window (you cannot paste into another window).</li></ul>
+<h3 id="s10">Device size and images</h3>
+<ul><li>With a single device selected, <strong>drag its corner or edge handles to resize it</strong> (when you drag a left or top handle, the right and bottom edges stay put). For a device with an image, <strong>hold Shift while dragging to fit the size to the image's aspect ratio</strong> (no margins, except for a little left over by grid rounding when grid snap is on). Without Shift you can resize freely; the image is never distorted and the extra space becomes margins. With several devices selected they cannot be resized.</li><li>Select a device and the panel also shows <strong>Width</strong> and <strong>Height</strong> (for when you want to type a value). Values are rounded to the grid (when grid snap is on) and cannot go below the size the ports and text need. A device cannot be larger than the page (except a device whose minimum size, set by its ports and text, already exceeds the page). Connections are kept; only the port positions change.</li><li><strong>Choose image…</strong> sets your own image on a device (PNG, JPEG or WebP, up to 5 MB and 40 million pixels for the original file). It is shown <strong>keeping its aspect ratio</strong> in the area below the name line. Right after you set it, the device keeps its width and its height grows to fit the image. You can change the width and height afterwards. <strong>Remove image</strong> brings back the small icon.</li><li>On import the image is shrunk to at most 640 px on its longest side and stored inside the diagram file (the original is not kept; handing over the diagram file hands over the images too). Images that are no longer used are dropped when you save. One diagram can hold up to 50 images, 5 MB in total.</li><li>A JPEG cannot be transparent, so its white background stays. <strong>For dark mode, a PNG with a transparent background works best.</strong> SVG images are not supported.</li><li><strong>You can also set an image while several devices are selected</strong> (the "Image" section in the right panel). The same image goes on every selected device (different types are fine and an existing image is replaced; frames are not affected), and each device keeps its width while its height grows to fit the image. "Remove image" also applies to every selected device. One Undo reverts it.</li><li>Copying or duplicating a device shares the same image. SVG and PNG exports include the images.</li><li>Rights to the images (copyright, trademarks and so on) are your responsibility.</li></ul>
+<h3 id="s11">Register a device in "In this diagram"</h3>
+<ul><li>Select one device and press <strong>Register this device…</strong> in the Image section of the right panel. Enter a registration name (1–100 characters after trimming leading and trailing spaces). The device's <strong>effective port setup, image and size</strong> are added to "In this diagram" in the palette. Its model, quantity and position are not registered.</li><li>If that registration name already exists, a number such as <code>(2)</code> or <code>(3)</code> is appended. You can place the registered device just like a standard device: click, drag, or Shift+drop to add a row. Its registered image and size are carried over.</li><li>A registration belongs to that diagram file only. One diagram can hold up to 200 device types in total, including standard types already used in the diagram.</li><li>Press the small <strong>×</strong> on a palette item to delete its registration. A registration cannot be deleted while any placed device still uses it; the reason appears at the top right. Delete those devices first. Deleting a registration can be undone.</li></ul>
+<h3 id="s12">Devices with a quantity of two or more</h3>
+<p>With a quantity of 2 or more, <strong>ports are shown for every unit</strong>, so each unit can be connected to a different destination. Tooltips show which unit, such as "LAN (Unit 3)". If lowering the quantity would remove connected ports, you are asked to confirm.</p>
+<p>The quantity can be <strong>1 to 999</strong>, and a device can have at most <strong>5000 visible ports in total</strong> (counting every unit). Larger values are refused to keep the screen responsive. A diagram file that exceeds these limits cannot be opened.</p>
+<h2 id="s13">4. Port settings</h2>
+<figure>
+<svg viewBox="0 0 720 230" role="img" aria-label="Port shapes: input is an inward triangle, output an outward triangle, bidirectional a square. Hollow means free, filled means connected">
+  <rect class="dev" x="250" y="40" width="220" height="110" rx="8"/>
+  <text x="318" y="100" style="font-size:15px">Amplifier</text>
+  <polygon points="234,70 250,80 234,90" style="fill:var(--bg);stroke:var(--audio);stroke-width:2"/>
+  <polygon points="470,70 486,80 470,90" style="fill:var(--audio);stroke:var(--audio);stroke-width:2"/>
+  <rect x="352" y="150" width="16" height="16" style="fill:var(--bg);stroke:var(--lan);stroke-width:2"/>
+  <g style="font-size:13px">
+    <line x1="150" y1="80" x2="228" y2="80" stroke="var(--muted)"/><text x="30" y="85">Input (inward triangle)</text>
+    <line x1="494" y1="80" x2="560" y2="80" stroke="var(--muted)"/><text x="566" y="85">Output (outward triangle)</text>
+    <line x1="360" y1="170" x2="360" y2="196" stroke="var(--muted)"/><text x="290" y="214">Bidirectional (square)</text>
+  </g>
+  <text class="small" x="30" y="124">Hollow = free</text>
+  <text class="small" x="566" y="124">Filled = connected</text>
+</svg>
+<figcaption>Inputs sit on the left and outputs on the right by default. Hover a port to see its name.</figcaption>
+</figure>
+<p>Select a device and the "Ports" section lists its port <strong>groups</strong>. Each group has these settings.</p>
+<div class="tbl"><table><thead><tr><th>Item</th><th>Meaning</th></tr></thead><tbody><tr><td>Signal</td><td>The signal type. It decides the color of lines and ports</td></tr><tr><td>Direction</td><td>Input / Output / Input-output, shown by the marker shape (input = inward triangle, output = outward triangle, input-output = square)</td></tr><tr><td>Position</td><td>Which side of the device the ports are on: left, right, top or bottom</td></tr><tr><td>Count</td><td>Number of ports</td></tr><tr><td>Connections</td><td>"One" or "Multiple" (normally one)</td></tr><tr><td>Display name</td><td>The port's name. A group with a single port has no number ("LAN"); two or more are numbered ("LAN 1")</td></tr><tr><td>Starting number</td><td>First displayed number, from 0 to 9999</td></tr></tbody></table></div>
+<ul><li>Check "Show port numbers" to display port numbers beside the markers inside a single selected device (groups with several ports show the number only, without the prefix; a single-port group keeps its name). Multiple-connection ports have an additional outline.</li><li>"Add port" adds a group. Changes apply to that device only; other devices of the same kind are unchanged.</li><li>When you change the <strong>direction</strong> of a group on the left or right side, its position follows: <strong>Input moves it to the left, Output to the right</strong>. Input-output keeps the current side, and groups on the top or bottom side stay where they are. Ports you moved one by one (Shift+drag) also stay where you put them.</li><li>A port marker is hollow when free and filled with the signal color when connected (when signals of the same family are connected, the line and both ports take the sub-signal's color; connections between different families keep each port's own color). <strong>Hover</strong> over a port to see its name.</li><li><strong>Move a single port</strong>: hold Shift and drag the port. It is placed on the nearest side at a grid position. It cannot be placed where another port already is. "Reset port positions to automatic" in the panel undoes this.</li><li><strong>Move several ports together</strong>: select ports by Shift+dragging a box from an empty spot (step 1 of "Connect many ports at once"), then keep Shift held and drag one of the selected ports. The selected ports move together, <strong>keeping their spacing and order</strong> (the port you grab goes where you drop it). Drop on another side to move them all to that side.<ul><li>This works only when the selected ports are on <strong>the same side of the same device</strong>. If they span devices or sides, or span the inner rows a side wraps into when its ports do not fit in one row, only the port you grab moves.</li><li>If you drop past the end of a side, the ports are pulled back inside it, keeping their spacing. If any of them would land on another port, or they do not fit on the side, none of them moves. The selection stays, so you can try another spot without selecting them again.</li><li>One Undo puts them all back.</li></ul></li></ul>
+<h2 id="s14">5. Connecting</h2>
+<figure>
+<svg viewBox="0 0 720 250" role="img" aria-label="Drag a port onto another port to draw a line">
+  <rect class="dev" x="40" y="50" width="150" height="70" rx="6"/><text x="70" y="90" style="font-size:14px">Encoder</text>
+  <rect class="dev" x="520" y="50" width="150" height="70" rx="6"/><text x="548" y="90" style="font-size:14px">Switch</text>
+  <rect class="dev" x="520" y="150" width="150" height="70" rx="6" style="opacity:.45"/><text x="548" y="190" style="font-size:14px;opacity:.6">Switch (other)</text>
+  <polygon points="190,76 206,85 190,94" style="fill:var(--lan);stroke:var(--lan)"/>
+  <circle cx="518" cy="85" r="13" fill="none" stroke="var(--accent)" stroke-width="3"/>
+  <polygon points="520,77 504,85 520,93" style="fill:var(--bg);stroke:var(--lan);stroke-width:2"/>
+  <path d="M206 85 H360 V85 H504" fill="none" stroke="var(--lan)" stroke-width="3" stroke-dasharray="7 5"/>
+  <text x="280" y="70" style="font-size:13px;fill:var(--accent);font-weight:700">① Drag from here</text>
+  <text x="430" y="132" style="font-size:13px;fill:var(--accent);font-weight:700">② Release on the blue ring</text>
+  </svg>
+<figcaption>The dotted line is the line while dragging. Releasing turns it solid and colors it by signal.</figcaption>
+</figure>
+<ul><li>Drag from one port to another. The line is routed automatically at right angles.</li><li><strong>Only one line can attach to a port</strong> (except ports set to "Multiple").</li><li>While dragging, the <strong>candidate destinations</strong> (free ports with the same signal type) get a blue ring and the other ports are dimmed. If you start from a port that is already connected, there are no candidates, so every port is dimmed. You can still connect to other signal types or input to input (with a warning).</li><li>Hovering over a port shows a soft ring in the signal color around it.</li><li>You cannot connect a port to itself, or repeat an existing connection. The reason is shown at the top right for a few seconds.</li><li>Select a line and use "Delete" (or the Delete key) to remove it. Deleting a device also removes its lines.</li><li>Lines are routed automatically when you connect them. Select a line and drag its <strong>handle</strong> (in the middle of a segment) to <strong>reroute it by hand</strong>. The route you draw is remembered: it stays after you save and reopen the file and after other operations redraw the diagram (and Undo reverts it). When both end devices move together (a whole frame, or a multi-selection), the route moves with them. If <strong>only one end</strong> moves, or the size or ports change so that an end's position changes, the old route no longer fits, so that line goes back to automatic routing (reroute it again).</li><li>A line's color follows the signal type of its output-side port.</li></ul>
+<h3 id="s15">Connecting many ports at once</h3>
+<p>Connect devices with several units, or devices with a row of identical ports (such as a switch), in a single operation.</p>
+<ol class="steps"><li><strong>Hold Shift and drag</strong> from an empty spot (inside a frame is fine too) to draw a box. Ports the box touches are selected (orange rings), even across devices.</li><li><strong>Drag any one of the selected ports</strong> and drop it on the port you want to connect to.</li><li>The selected ports are connected <strong>one-to-one, in order</strong> (top to bottom, left to right), starting at the port you dropped on. The destinations are the free ports of the same port group on the same device, from the drop target onward.</li><li>While dragging, pairs to be connected are shown as dashed lines, and ports that cannot be connected get a red ring with a cross. The message at the top right shows how many will be connected.</li><li>On drop, they are connected together. <strong>One Undo (Ctrl+Z)</strong> reverts them all.</li></ol>
+<p><strong>If the device you drop on is inside a frame (group), the connection also continues into other devices in the same frame.</strong> Once the ports of the drop target are used up, it moves on to free ports of the same port group (same signal and direction) on devices that come later in the same frame, in reading order (top to bottom; devices whose vertical position differs by no more than half a device height count as the same row, then left to right). For example, select several amplifier outputs and drop them on the first of the speakers placed in a frame, and each speaker gets one in turn. Devices without a matching port are skipped; devices outside the frame, or earlier than the drop target, are never used. While dragging, the destination frame is outlined with a dashed line. A device that is not in a frame behaves as before: only that one device is used.</p>
+<p>Not connected: ports that are already connected, selected ports left over when the destination runs out of free ports, pairs with different signal types, and input-to-input / output-to-output pairs. If the selection mixes inputs and outputs, nothing is connected. Connecting one by one still allows different signal types and input-to-input / output-to-output pairs (with a warning); a port that already has a connection stays refused. Press Esc (or click an empty spot) to clear the selection; press Esc while dragging to cancel the drag.</p>
+<h2 id="s16">6. Issues</h2>
+<p>These connections are allowed, but reported as "Issues".</p>
+<ul><li>Ports with different signal types (the line is <strong>dotted</strong>).</li><li>Input to input, or output to output (the line is <strong>dashed</strong>). Input-output ports pair with either.</li></ul>
+<p>The toolbar shows the count as "Issues N". Click it to show the list (device and port names, with the reason) in the right panel. Click an item to select the line. Fixing the cause removes the item automatically.</p>
+<p>Dashes and dots are working aids. SVG/PNG exports draw them as solid lines.</p>
+<h2 id="s17">7. Frames (groups)</h2>
+<ul><li>Add one from "Frame (group)" in the palette. Click the frame outline to select it.</li><li><strong>Drag</strong> a frame and <strong>the devices inside move with it</strong>. Use the <strong>handles</strong> on corners and edges to resize it (devices inside do not move).</li><li>Edit the frame's name in the panel.</li><li><strong>Membership follows what you see</strong>: a device belongs to a frame when its center is inside it. Move it in to join, out to leave; there is no join/leave operation. With nested frames, the inner frame is the one it belongs to.</li><li>Deleting a frame keeps the devices inside it.</li></ul>
+<h3 id="s18">Notes (text only)</h3>
+<p>You can put text-only notes on the diagram (no frame, no background).</p>
+<ul><li>Under "Frames" on the left, click <strong>Note (text only)</strong> to add one, or drag it to where you want it. A new note contains the word "Note"; rewrite it in the <strong>Text</strong> field of the right panel (multiple lines, up to 1,000 characters).</li><li>In the panel you can change the <strong>text color</strong> (any color; "Match theme" restores the default), the <strong>text size</strong> (8-48; blank for the default), and the width and height. Choosing a color fixes it, so it does not change when you switch between light and dark.</li><li>Notes move by dragging, like devices, and the handles change the width at which the text wraps. Arrow keys, copy / paste / duplicate, the right-click menu, Delete and Undo all work. With two or more notes selected, color and text size can be changed together.</li><li>A note inside a frame (its center is inside the frame) moves with the frame and is copied with it.</li><li>Notes are included in the SVG and PNG exports (as real text in SVG). A page holds up to 100 notes. Notes cannot be connected with lines and are not part of the issues list.</li></ul>
+<h2 id="s19">8. Editing the legend (signal types)</h2>
+<p>With nothing selected, the right panel edits the signal types.</p>
+<ul><li>You can rename, recolor, reorder, add and delete types. A color change updates lines, ports and the legend at once.</li><li>You can choose a <strong>line style</strong> (solid, dashed, dotted) for each signal. It helps people who find colors hard to tell apart, and black-and-white printing (for example, solid for LAN and dashed for the rest). The legend swatch and the SVG / PNG exports show the same style. Lines <strong>with an issue</strong> (direction or signal mismatch) are still shown dashed or dotted as before, whatever the signal's style.</li><li>Click the color swatch to choose a color (the browser's color picker; to enter a color code, press the <code>⇅</code> in that picker to switch to HEX).</li><li><strong>Sub-signals</strong>: "Add sub" creates a sub-signal under a type (two levels at most). For example, "Control LAN" and "Dante" under LAN. A sub-signal starts with a color derived from its parent's, which you can change freely. In the port's signal list, sub-signals are indented under their parent.</li><li><strong>Connections within the same family</strong> (a parent and its sub-signal, or two sub-signals of the same parent) do not raise a signal-mismatch issue. A switch port can stay plain "LAN" and connect to devices that use a sub-signal such as a control LAN. Different families (for example LAN and HDMI) still raise an issue.</li><li>When connected, the line and both ports take the color of the side that has the sub-signal (if both are sub-signals, the side where the line was started).</li><li>A type that is not used can be deleted right away. For a type in use (ports use it, or a device type definition refers to it), the names of the devices and types are shown and you can <strong>reassign it to another type and delete it</strong>. A parent that has sub-signals can be deleted after its sub-signals are deleted.</li><li>Renaming keeps the internal ID, so connections are not broken.</li><li>The defaults for a new diagram are six types: LAN, CONTROL, HDMI, USB, AUDIO and SERIAL (RS-232C and the like). SERIAL is not added to existing diagrams.</li></ul>
+<h2 id="s20">9. Saving, opening and exporting</h2>
+<div class="tbl"><table><thead><tr><th>Action</th><th>Result</th></tr></thead><tbody><tr><td>Save / Open</td><td>Save and load the diagram as a JSON file. Ctrl+S also saves. Device images are stored inside the diagram file (handing over the file hands over the images too)</td></tr><tr><td>Export SVG</td><td>Text is written as real text, so it can be pasted into PowerPoint and similar. Includes the legend. Device images are included (see the note below)</td></tr><tr><td>Export PNG</td><td>A double-resolution image. Includes the legend. Device images are included</td></tr><tr><td>Device list (CSV)</td><td>Name, model, quantity, type, ports, location (the name of the frame it belongs to). Identical devices are merged into one row and quantities are summed. Opens in Excel</td></tr></tbody></table></div>
+<p>If there are unsaved changes, "New" and "Open" ask for confirmation.</p>
+<p><strong>Note for pasting into PowerPoint (diagrams with images):</strong> the SVG export embeds device images inside the SVG as images. Whether PowerPoint shows them can depend on its version, and <strong>this has not been verified yet</strong>. If they do not appear, use the <strong>PNG export</strong> instead (it always pastes; the text is no longer editable). Devices without an image are exported as shapes as before, so their SVG works as is.</p>
+<h3 id="s21">Importing a device list (CSV)</h3>
+<p>Create a first draft of a diagram (devices and frames) from a quote or an equipment list (Excel and the like). Choose a CSV with "Import device list" in the toolbar. <strong>Connections are not created</strong> (draw them on the diagram). The devices are <strong>added</strong> to the current diagram (nothing is replaced). A confirmation appears first, and <strong>one Undo</strong> reverts the whole import.</p>
+<p><strong>How to make the CSV</strong>: first export one with "Device list (CSV)", keep its first row (the header) as it is, and edit or add rows. A sample is <a href="sample_devices.csv">docs/sample_devices.csv</a>.</p>
+<div class="tbl"><table><thead><tr><th>Header (Japanese / English)</th><th>Meaning</th></tr></thead><tbody><tr><td>名称 / Name (<strong>required</strong>)</td><td>The device name</td></tr><tr><td>型番 / Model</td><td>The model</td></tr><tr><td>台数 / Quantity</td><td>An integer from 1 to 999 (1 if empty). It becomes the <strong>quantity of one device</strong> (one set of ports per unit)</td></tr><tr><td>種類 / Type</td><td>The name of a standard device (below). A generic device if empty</td></tr><tr><td>ポート数 / Ports</td><td>An integer (may be empty). On rows whose type is "Switch", it is <strong>used as the number of LAN ports</strong> (empty or 0 means 8; at most 5000 ports per device, counting every unit). For other types it is not used on import (the port layout comes from the standard device of that type)</td></tr><tr><td>場所 / Location</td><td>Devices with the same location are grouped into a frame of that name. Empty means no frame</td></tr></tbody></table></div>
+<ul><li><strong>Only headers identical to the names above (Japanese or English) are accepted</strong> (leading and trailing spaces are ignored). Other names such as "Device", "Machine" or "name" are not accepted. The column order is free.</li><li><strong>Columns with an unknown header</strong> (such as notes) are not imported, and the confirmation shows "Column not imported" (so a misspelled header is noticed).</li><li><strong>A type matches only when it is identical to the name of a standard device</strong> (full-width/half-width and upper/lower case all count; only spaces at the start and end of a cell are ignored). Japanese: 汎用機器 / PC / タッチパネル / カメラ / マイク / スピーカ / アンプ / ディスプレイ / エンコーダ / デコーダ / スイッチ. English: Generic device / PC / Touch panel / Camera / Microphone / Speaker / Amplifier / DSP / Display / Encoder / Decoder / Switch. A type that does not match (including the name of a device that exists only in this diagram) becomes a <strong>generic device</strong>, and the confirmation lists it.</li><li>Importing an exported CSV keeps name, model, quantity, type and location, but <strong>the port layout returns to the standard one</strong>, and identical devices that were placed separately are merged into one device (with a quantity).</li><li><strong>Layout</strong>: one frame per location, with devices laid out left to right and wrapped inside it. Placement starts below the existing devices and frames, and <strong>anything that does not fit on the page is not placed</strong> (the page is never enlarged; devices that could not be placed are listed in the confirmation). If nothing can be placed, you are told to enlarge the page.</li><li><strong>Errors</strong> (nothing is added): no "Name" column in the first row or the same column twice, a row with an empty name, a quantity or port count that cannot be used, an unclosed quotation mark. They are shown with row numbers.</li><li><strong>Character encoding</strong>: UTF-8 (including with a BOM) and Shift_JIS are detected automatically. A file saved from Excel as "CSV (comma delimited)" can be imported as it is. A warning appears if the text may be garbled.</li><li>On export, values that start with <code>=</code>, <code>+</code>, <code>-</code> or <code>@</code> get a <code>'</code> in front (so spreadsheet software does not run them as formulas). Import removes that <code>'</code> to restore the original value.</li></ul>
+<h2 id="s22">10. Keyboard</h2>
+<div class="tbl"><table><thead><tr><th>Key</th><th>Action</th></tr></thead><tbody><tr><td>Ctrl+Z</td><td>Undo</td></tr><tr><td>Ctrl+Y / Ctrl+Shift+Z</td><td>Redo</td></tr><tr><td>Ctrl+C / Ctrl+V</td><td>Copy / paste the selected devices and frames</td></tr><tr><td>Ctrl+D</td><td>Duplicate the selected devices and frames in place</td></tr><tr><td>Ctrl+S</td><td>Save</td></tr><tr><td>Drag (empty spot)</td><td>Select the devices, frames and lines inside the box</td></tr><tr><td>Ctrl+click / Shift+click</td><td>Add to / remove from the selection</td></tr><tr><td>Shift+drop (device from the palette)</td><td>Choose count, direction and gap, and add them in a row</td></tr><tr><td>Ctrl+wheel</td><td>Zoom around the mouse pointer</td></tr><tr><td>Ctrl+<code>+</code> / Ctrl+<code>-</code> / Ctrl+0</td><td>Zoom in / zoom out / back to 100%</td></tr><tr><td>Ctrl+A</td><td>Select everything (devices, frames, lines)</td></tr><tr><td>Arrow keys</td><td>Move the selected devices, frames and notes by one grid step</td></tr><tr><td>Delete / Backspace</td><td>Delete the selected devices, lines and frames</td></tr><tr><td>Right-click</td><td>Menu (copy, duplicate, delete, paste, select all; with two or more devices selected, also align and space evenly)</td></tr><tr><td>Drag (a device handle, with a single device selected)</td><td>Resize it</td></tr><tr><td>Shift+drag (a device handle)</td><td>Resize a device with an image to fit the image's aspect ratio</td></tr><tr><td>Shift+drag (a port)</td><td>Move the port's position (ports selected with a box on the same side of one device move together)</td></tr><tr><td>Shift+drag (an empty spot)</td><td>Select the ports inside the box (then drag them to connect at once)</td></tr><tr><td>Esc</td><td>Clear the port selection / cancel while dragging</td></tr><tr><td>Tab</td><td>Next field in the panel (commits the value and moves on)</td></tr></tbody></table></div>
+<h2 id="s23">11. Known limitations</h2>
+<ul><li>A diagram is a single page. Multiple pages are not supported.</li><li>SVG images, cropping and rotating are not supported. An image can be up to 5 MB and 40 million pixels as a file, and is shrunk to at most 640 px on its longest side when added (enlarging it makes it blurry). One diagram can hold up to 50 images, 5 MB in total.</li><li>Devices registered under "Devices in this diagram" cannot be renamed or edited (delete and register again). Registrations are usable only inside that diagram file.</li><li>You cannot adjust line routes by hand.</li><li>There are size limits (they keep the screen from freezing). Per device: a quantity of 1 to 999 and at most 5000 ports in total. Per page: 2000 devices, 20000 ports in total and 20000 connections. A diagram file can be up to 20 MB, and a device-list CSV up to 5 MB (10000 data rows). Files over a limit cannot be opened.</li><li>While dragging a frame, the devices inside do not follow; they all move when you drop it.</li><li>Firefox and Safari have not been checked.</li><li>There is no direct .pptx export. Paste the SVG export instead.</li></ul>
+</main>
+</div>
+</body>
+</html>

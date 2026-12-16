@@ -12,6 +12,8 @@ An app for drawing audio, video, control and network system diagrams. Place devi
 
 ## 2. Screen
 
+<!-- fig:screen -->
+
 | Area | Contents |
 |---|---|
 | Top | Toolbar (New, Open, Save, exports, Import device list, Issues, Undo, Redo, Delete, Snap to grid, zoom, language switch, theme switch) |
@@ -40,6 +42,8 @@ If the devices do not fit, you can enlarge the page (the drawing area). With not
 - Changes can be undone. The size is saved, and the SVG/PNG exports use it.
 
 ## 3. Placing devices
+
+<!-- fig:place -->
 
 - **Click** a palette item to add it at a free spot, or **drag** it to place it where you want.
 - Standard devices: generic device, PC, touch panel, camera, microphone, speaker, amplifier, DSP, display, encoder, decoder, and switch (8 ports). A DSP starts with 4 inputs, 4 outputs and 1 LAN port; change the number of ports in the right panel after placing it. You can change the number of ports of a switch in the right panel after placing it (24 ports, 48 ports and so on).
@@ -105,6 +109,8 @@ The quantity can be **1 to 999**, and a device can have at most **5000 visible p
 
 ## 4. Port settings
 
+<!-- fig:ports -->
+
 Select a device and the "Ports" section lists its port **groups**. Each group has these settings.
 
 | Item | Meaning |
@@ -128,6 +134,8 @@ Select a device and the "Ports" section lists its port **groups**. Each group ha
   - One Undo puts them all back.
 
 ## 5. Connecting
+
+<!-- fig:connect -->
 
 - Drag from one port to another. The line is routed automatically at right angles.
 - **Only one line can attach to a port** (except ports set to "Multiple").

@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
+<title>Signal-Sketch 使い方</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1f2933; --muted: #5f6c7b; --line: #d5dbe3;
+    --panel: #f3f6fa; --accent: #1f6feb; --ok: #1a8f4c; --warn: #b7791f;
+    --dev-fill: #ffffff; --dev-stroke: #2b3440; --lan: #1a9a4f; --hdmi: #6b8fd6; --audio: #f06a9b;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14181d; --fg: #e6eaef; --muted: #9aa6b4; --line: #333c47;
+      --panel: #1d232b; --accent: #5aa0ff; --ok: #4cc380; --warn: #e0a84a;
+      --dev-fill: #1d232b; --dev-stroke: #aeb8c4; --lan: #3ccf7a; --hdmi: #8fb0ee; --audio: #ff8fb8;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 12px; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.8 "Yu Gothic UI", "Meiryo", system-ui, sans-serif; }
+  .layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1160px; margin: 0 auto; }
+  nav { position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto;
+    padding: 20px 12px; border-right: 1px solid var(--line); font-size: 14px; }
+  nav b { display: block; margin: 0 8px 8px; }
+  nav a { display: block; padding: 3px 8px; color: var(--muted); text-decoration: none; border-radius: 6px; line-height: 1.5; }
+  nav a.l2 { margin-top: 6px; color: var(--fg); }
+  nav a.l3 { padding-left: 22px; font-size: 13px; }
+  nav a:hover { background: var(--panel); color: var(--fg); }
+  nav .lang { margin: 16px 8px 0; padding-top: 12px; border-top: 1px solid var(--line); }
+  nav .lang a { display: inline; padding: 0; color: var(--accent); }
+  main { padding: 24px 32px 80px; min-width: 0; }
+  h1 { font-size: 28px; margin: 0 0 8px; }
+  h2 { font-size: 22px; margin: 48px 0 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+  h3 { font-size: 17px; margin: 28px 0 8px; }
+  code { font-family: Consolas, monospace; font-size: .9em; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; word-break: break-word; }
+  a { color: var(--accent); }
+  figure { margin: 16px 0 24px; padding: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+  figure svg { display: block; width: 100%; height: auto; }
+  figcaption { margin-top: 8px; font-size: 14px; color: var(--muted); }
+  .tbl { overflow-x: auto; margin: 12px 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  th, td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--panel); }
+  ul, ol { padding-left: 1.6em; }
+  li { margin: 4px 0; }
+  ol.steps { counter-reset: s; list-style: none; padding: 0; }
+  ol.steps > li { counter-increment: s; position: relative; padding-left: 40px; margin: 10px 0; }
+  ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: 4px; width: 26px; height: 26px;
+    border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: 14px;
+    text-align: center; line-height: 26px; }
+  svg text { font-family: "Yu Gothic UI", "Meiryo", system-ui, sans-serif; fill: var(--fg); }
+  svg .dev { fill: var(--dev-fill); stroke: var(--dev-stroke); stroke-width: 1.5; }
+  svg .area { fill: var(--bg); stroke: var(--line); stroke-width: 1.5; }
+  svg .small { font-size: 12.5px; fill: var(--muted); }
+  svg .tag { font-size: 13px; font-weight: 700; fill: #fff; }
+  svg .badge { fill: var(--accent); }
+  @media (max-width: 800px) {
+    .layout { grid-template-columns: 1fr; }
+    nav { position: static; height: auto; max-height: 40vh; border-right: 0; border-bottom: 1px solid var(--line); }
+    main { padding: 16px; }
+  }
+  @media print { nav { display: none; } .layout { display: block; } h2 { break-after: avoid; } figure { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav>
+<b>目次</b>
+<a class="l2" href="#s1">1. 起動</a>
+<a class="l2" href="#s2">2. 画面</a>
+<a class="l3" href="#s3">表示の拡大・縮小</a>
+<a class="l3" href="#s4">ページの大きさ</a>
+<a class="l2" href="#s5">3. 機器を置く</a>
+<a class="l3" href="#s6">複数の機器を一度に置く(一列に並べる)</a>
+<a class="l3" href="#s7">複数の機器を選ぶ・まとめて消す</a>
+<a class="l3" href="#s8">右クリックメニュー</a>
+<a class="l3" href="#s9">コピー・複製</a>
+<a class="l3" href="#s10">機器の大きさと画像</a>
+<a class="l3" href="#s11">機器を「この図の機器」に登録する</a>
+<a class="l3" href="#s12">台数が複数の機器</a>
+<a class="l2" href="#s13">4. ポートの設定</a>
+<a class="l2" href="#s14">5. 接続する</a>
+<a class="l3" href="#s15">まとめて接続する(複数のポートを一度に)</a>
+<a class="l2" href="#s16">6. 確認事項</a>
+<a class="l2" href="#s17">7. 枠(グループ)</a>
+<a class="l3" href="#s18">メモ(文字だけの書き込み)</a>
+<a class="l2" href="#s19">8. 凡例(信号の種類)の編集</a>
+<a class="l2" href="#s20">9. 保存・読み込み・出力</a>
+<a class="l3" href="#s21">機器一覧(CSV)を読み込む</a>
+<a class="l2" href="#s22">10. キーボード操作</a>
+<a class="l2" href="#s23">11. 既知の制約</a>
+<div class="lang"><a href="manual_EN.html">English</a></div>
+</nav>
+<main>
+<h1>Signal-Sketch 使い方</h1>
+<p>音響・映像・制御・ネットワークのシステム構成図を作るアプリです。機器を置き、ポート同士をマウスでつなぐと、線が自動で引かれ、信号の種類ごとに色が付きます。</p>
+<h2 id="s1">1. 起動</h2>
+<ul><li><code>index.html</code>(1ファイル)をダブルクリックして、ブラウザで開きます。</li><li>インストールは要りません。Webサーバも、ネットワーク接続も要りません。</li><li><strong>Edge または Chrome を推奨</strong>します。保存ダイアログを使えるためです。Firefox・Safari では、保存がダウンロードになります(動作は未検証)。</li><li>図のデータは、パソコンの中だけで扱います。外部へは送りません。</li><li>起動したときは、空の図です。サンプルの図 <a href="sample_diagram.json">docs/sample_diagram.json</a> は、「開く」で読み込めます(サンプルの機器名・型番はすべて架空です)。</li></ul>
+<h2 id="s2">2. 画面</h2>
+<figure>
+<svg viewBox="0 0 720 360" role="img" aria-label="画面の4つの場所: 上がツールバー、左がパレット、中央が図、右がプロパティ">
+  <rect class="area" x="10" y="10" width="700" height="340" rx="8"/>
+  <rect class="area" x="10" y="10" width="700" height="48" rx="8" style="fill:var(--panel)"/>
+  <g class="small">
+    <text x="26" y="39">新規</text><text x="70" y="39">開く</text><text x="108" y="39">保存</text>
+    <text x="150" y="39">出力</text><text x="190" y="39">確認事項</text><text x="256" y="39">元に戻す</text>
+    <text x="340" y="39">拡大・縮小</text><text x="640" y="39">言語 / 表示</text>
+  </g>
+  <rect class="area" x="10" y="58" width="130" height="292" style="fill:var(--panel)"/>
+  <g class="small">
+    <rect class="dev" x="22" y="84" width="106" height="24" rx="4"/><text x="34" y="100">枠(グループ)</text>
+    <rect class="dev" x="22" y="118" width="106" height="24" rx="4"/><text x="34" y="134">PC</text>
+    <rect class="dev" x="22" y="152" width="106" height="24" rx="4"/><text x="34" y="168">スピーカ</text>
+    <rect class="dev" x="22" y="186" width="106" height="24" rx="4"/><text x="34" y="202">スイッチ</text>
+  </g>
+  <rect class="area" x="570" y="58" width="140" height="292" style="fill:var(--panel)"/>
+  <g class="small">
+    <text x="582" y="82">選んだものの設定</text>
+    <rect class="dev" x="582" y="94" width="116" height="22" rx="4"/><text x="590" y="109">名称</text>
+    <rect class="dev" x="582" y="124" width="116" height="22" rx="4"/><text x="590" y="139">型番</text>
+    <rect class="dev" x="582" y="154" width="116" height="22" rx="4"/><text x="590" y="169">台数</text>
+  </g>
+  <rect x="150" y="68" width="410" height="250" rx="4" style="fill:var(--bg);stroke:var(--line);stroke-dasharray:4 4"/>
+  <rect class="dev" x="180" y="120" width="90" height="46" rx="6"/><text x="196" y="148" style="font-size:13px">ノートPC</text>
+  <rect class="dev" x="430" y="200" width="100" height="46" rx="6"/><text x="446" y="228" style="font-size:13px">ディスプレイ</text>
+  <path d="M270 143 H350 V223 H430" fill="none" stroke="var(--hdmi)" stroke-width="3"/>
+  <g class="small"><line x1="160" y1="332" x2="188" y2="332" stroke="var(--hdmi)" stroke-width="3"/><text x="194" y="336">HDMI</text>
+    <line x1="240" y1="332" x2="268" y2="332" stroke="var(--lan)" stroke-width="3"/><text x="274" y="336">LAN</text>
+    <text x="330" y="336">← 凡例(信号の色の見本)</text></g>
+  <g>
+    <circle class="badge" cx="400" cy="12" r="13"/><text class="tag" x="395" y="17">1</text>
+    <circle class="badge" cx="75" cy="250" r="13"/><text class="tag" x="70" y="255">2</text>
+    <circle class="badge" cx="355" cy="95" r="13"/><text class="tag" x="350" y="100">3</text>
+    <circle class="badge" cx="640" cy="260" r="13"/><text class="tag" x="635" y="265">4</text></g>
+</svg>
+<figcaption>画面の模式図(実際の見た目とは少し違います)。</figcaption>
+</figure>
+<div class="tbl"><table><thead><tr><th>場所</th><th>内容</th></tr></thead><tbody><tr><td>上部</td><td>ツールバー(新規・開く・保存・各種出力・機器一覧の読み込み・確認事項・元に戻す・やり直し・削除・グリッド吸着・拡大縮小・言語切替・配色切替)</td></tr><tr><td>左</td><td>パレット(枠・標準の機器・この図の機器)</td></tr><tr><td>中央</td><td>図(初期は1280×720、16:9。大きさは変えられます)。下に凡例</td></tr><tr><td>右</td><td>プロパティ(選んだものの設定。何も選んでいないときは、確認事項と凡例の編集)</td></tr></tbody></table></div>
+<p>初回の起動時は、ブラウザの第一言語に合わせます(日本語なら日本語、それ以外は英語)。ツールバーの「English / 日本語」で切り替えると、その選択が記憶され、以降はそちらが優先されます。切り替わるのは画面の文言だけで、入力した機器名や型番は変わりません。</p>
+<p>画面の配色は、ツールバーの「表示」ボタンで「自動(OSの設定に従う)」「ライト」「ダーク」の順に切り替えます。「自動」以外の選択は記憶されます。SVG・PNGも現在の配色と背景で書き出します。ダークでは見えにくい信号色を画面と書き出しで明るく表示しますが、保存される信号色は変わりません。</p>
+<h3 id="s3">表示の拡大・縮小</h3>
+<ul><li>ツールバーの「縮小」「拡大」(25%〜300%)、「100%」(等倍に戻す)、「全体表示」(図全体が画面に収まる大きさにする。拡大はしません)で変えます。</li><li><strong>Ctrl+ホイール</strong>は、カーソルの位置を中心に拡大・縮小します(トラックパッドのピンチも同じ)。ふつうのホイールはスクロールです。<strong>中ボタンのドラッグ</strong>でも表示位置を動かせます。</li><li>拡大縮小は表示だけの設定です。図のデータ、保存する内容、SVG/PNG/CSVの出力は変わりません。</li></ul>
+<h3 id="s4">ページの大きさ</h3>
+<p>機器が収まりきらないときは、ページ(図の領域)を大きくできます。何も選んでいない状態で、右パネルの「ページの大きさ」を使います。</p>
+<ul><li><strong>標準</strong>: 1280×720 / 1920×1080 / 2560×1440(いずれも16:9。PowerPointのスライドと同じ比率です)。</li><li><strong>自由に指定</strong>: 「自由に指定」を選ぶと、幅・高さを数値で入力できます(幅640〜4000、高さ360〜4000。グリッドの倍数に丸められます)。16:9以外の比率も使えます。</li><li>大きくすると、スライドに貼ったときに文字が相対的に小さくなります。</li><li>小さくできるのは、機器・枠がすべて収まる範囲までです。はみ出すものがあると、大きさは変わらず、右上にその名称が表示されます。</li><li>変更は「元に戻す」で戻せます。大きさは保存され、SVG/PNGの出力もこの大きさになります。</li></ul>
+<h2 id="s5">3. 機器を置く</h2>
+<figure>
+<svg viewBox="0 0 720 200" role="img" aria-label="パレットから図へドラッグして機器を置く">
+  <rect class="area" x="10" y="10" width="170" height="180" rx="8" style="fill:var(--panel)"/>
+  <text class="small" x="24" y="34">パレット</text>
+  <rect class="dev" x="24" y="46" width="142" height="30" rx="4"/><text x="40" y="66" style="font-size:13px">PC</text>
+  <rect class="dev" x="24" y="86" width="142" height="30" rx="4" style="stroke:var(--accent);stroke-width:3"/><text x="40" y="106" style="font-size:13px">ディスプレイ</text>
+  <rect class="dev" x="24" y="126" width="142" height="30" rx="4"/><text x="40" y="146" style="font-size:13px">スイッチ</text>
+  <rect class="area" x="260" y="10" width="450" height="180" rx="8"/>
+  <text class="small" x="274" y="34">図</text>
+  <path d="M170 101 C 220 101, 250 101, 380 101" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="6 5"/>
+  <polygon points="380,93 396,101 380,109" fill="var(--accent)"/>
+  <rect x="410" y="76" width="130" height="50" rx="6" style="fill:var(--dev-fill);stroke:var(--accent);stroke-width:2;stroke-dasharray:5 4"/>
+  <text x="430" y="106" style="font-size:13px">ディスプレイ</text>
+  <text x="200" y="86" style="font-size:13px;fill:var(--accent);font-weight:700">ドラッグ</text>
+  <text x="560" y="106" class="small">← 好きな場所に置ける</text>
+</svg>
+<figcaption>パレットの項目を、図の好きな場所へドラッグして置きます。</figcaption>
+</figure>
+<ul><li>パレットの項目を<strong>クリック</strong>すると、空いている場所に追加されます。<strong>ドラッグ</strong>すると、好きな場所に置けます。</li><li>標準の機器は、汎用機器、PC、タッチパネル、カメラ、マイク、スピーカ、アンプ、DSP、ディスプレイ、エンコーダ、デコーダ、スイッチ(8ポート)です。DSPは入力4・出力4・LAN1が最初の構成で、置いたあとに右のパネルでポート数を変えられます。スイッチのポート数は、置いたあとに右のパネルで変えられます(24ポート・48ポートなど)。</li><li>機器は、ドラッグで動かせます。位置と大きさは、<strong>10pxのグリッド</strong>に吸着します(ツールバーの「グリッド吸着」で切り替え)。</li><li>機器を選ぶと、右のパネルで、<strong>名称・型番・台数</strong>を編集できます。値は、入力欄を離れるか Tab を押したときに確定します。</li></ul>
+<h3 id="s6">複数の機器を一度に置く(一列に並べる)</h3>
+<ul><li>パレットの機器を <strong>Shift を押しながらドロップ</strong>すると、「一列に並べて追加」の画面が開きます。<strong>個数</strong>(1〜99)、<strong>向き</strong>(横/縦)、<strong>間隔</strong>(px)を決めて「追加」を押すと、ドロップした位置を先頭に、同じ名称の機器が一列に並びます。</li><li>間隔は最小値です。グリッド吸着が有効なときは、全員がグリッド上に乗るよう、刻みがグリッドの倍数に切り上げられます。</li><li>列がページの端からはみ出す位置にドロップしたときは、内側に寄せて置きます。列そのものがページに収まらないときは追加せず、理由が右上に出ます。</li><li>追加した機器はすべて選ばれ、「元に戻す」1回でまとめて消せます。直前に使った個数・向き・間隔は、次に開いたときの初期値になります。枠は対象外です。</li></ul>
+<h3 id="s7">複数の機器を選ぶ・まとめて消す</h3>
+<ul><li><strong>何もない場所をドラッグ</strong>して囲むと、枠の中に<strong>完全に収まった</strong>機器・枠・線が選ばれます(触れただけでは選ばれません)。枠(グループ)の内側の空き地からは始められません(枠の移動になるため)。枠の外から囲んでください。</li><li><strong>Ctrl(Mac は Cmd)または Shift を押しながらクリック</strong>すると、選択に足す/外すことができます。<strong>Ctrl+A</strong> で、すべてを選びます。</li><li>2件以上を選ぶと、右のパネルに件数が出ます。<strong>Delete</strong>(または「削除」)でまとめて削除でき、「元に戻す」1回で戻せます。コピー・複製(次の節)も、選んだものすべてに効きます。</li><li>機器を2台以上選ぶと、パネルの「まとめて変更」で、<strong>名称・型番・台数・幅・高さ</strong>を全員に同じ値にできます。全員の値が同じ項目はその値、違う項目は空欄(「複数の値」と薄く出ます)です。<strong>入力した項目だけ</strong>が反映され、触らなかった項目は変わりません。種類の違う機器をまぜて選んでも使えます。「元に戻す」1回で全員が戻ります。台数の欄を空にしても「変更しない」扱いです(台数表記を消すには、1台ずつ選びます)。</li><li>選んだ機器の<strong>ポート構成が全員同じ</strong>ときは、「ポート」の欄も全員にまとめて反映されます(信号・向き・辺・個数・接続数・接頭辞、グループの追加と削除)。構成が違う機器をまぜて選んだときは、まとめては変えられないので、同じ構成の機器だけを選んでください。線が消える台があるときは、確認が出ます。</li><li>機器を2台以上選ぶと、右のパネルに「揃える・等間隔」のボタンが出ます。<strong>左揃え・左右中央・右揃え・上揃え・上下中央・下揃え</strong>は、選んだ機器全体を囲む長方形に合わせます。<strong>左右に等間隔・上下に等間隔</strong>は3台以上で使え、両端の機器は動かさず、機器どうしの間の空きを等しくします。グリッド吸着がオンのときは、結果の位置がグリッドに合わせて丸められます(中央揃えと等間隔は、最大でグリッド幅の半分ずれることがあります)。枠は動きません。「元に戻す」1回で戻せます。</li><li>Shift を押しながら何もない場所をドラッグすると、機器ではなく<strong>ポート</strong>を選びます(「まとめて接続する」を参照)。</li></ul>
+<h3 id="s8">右クリックメニュー</h3>
+<p>図の上で右クリックすると、その場で操作を選べるメニューが出ます(ショートカットやパネルのボタンと同じ操作です)。</p>
+<ul><li><strong>機器・枠・線の上</strong>: コピー・複製・削除。機器を2台以上選んでいるときは、揃え・等間隔も出ます(等間隔は3台以上で使えます)。選んでいないものを右クリックすると、そのものだけを選んでから開きます。すでに選んでいるもの(複数でも)の上なら、選択はそのままです。</li><li><strong>何もない場所</strong>: 貼り付け(コピーした内容があるとき)・すべて選択。</li><li>閉じるには、Esc、メニューの外のクリック、スクロールやウィンドウの大きさの変更です。キーボードでは、↑↓・Home・End で項目を選び、Enter で実行できます。</li><li>パネルやツールバー、ダイアログの上では、ブラウザ標準のメニューのままです。</li></ul>
+<h3 id="s9">コピー・複製</h3>
+<ul><li>機器または枠を選び、<strong>Ctrl+C</strong> でコピー、<strong>Ctrl+V</strong> で貼り付けます。<strong>Ctrl+D</strong> で、その場に複製できます。</li><li>名称・型番・台数・ポート構成・ポート位置が、そのまま引き継がれます。コピーした機器どうしの接続も、一緒にコピーされます(外の機器への接続は、コピーされません)。</li><li>機器は、右下へ少しずつずれて貼り付けられます。枠は、中の機器ごとコピーされ、なるべく他の機器や枠と重ならない位置に貼り付けられます。</li><li>Ctrl を押しながらのドラッグは、複製ではなく、ふつうの移動です。コピーは、同じ画面の中だけで使えます(別のウィンドウへは貼れません)。</li></ul>
+<h3 id="s10">機器の大きさと画像</h3>
+<ul><li>機器を1台だけ選ぶと、<strong>角や辺のハンドルをドラッグして大きさを変えられます</strong>(左・上のハンドルをドラッグしたときは、右・下の辺が動きません)。画像のある機器は、<strong>Shift を押しながらドラッグすると、画像の縦横比に合う大きさ</strong>になります(余白なし。ただし、グリッド吸着がオンのときは、グリッドの丸めの分だけ少し余白が出ます)。Shift なしなら自由に変えられ、画像は歪まず、余った所に余白が出ます。複数の機器を選んでいるときは、変形できません。</li><li>機器を選ぶと、パネルに<strong>幅・高さ</strong>の欄も出ます(数値で指定したいとき)。値はグリッドの倍数に丸められ(グリッド吸着がオンのとき)、ポートと文字が収まる大きさより小さくはなりません。ページより大きくはできません(ポートと文字が収まる最小の大きさがページより大きい機器を除く)。接続は、ポートの位置が変わるだけで保たれます。</li><li><strong>画像を選ぶ…</strong>で、機器に自分の画像を設定できます(PNG・JPEG・WebP、元のファイルは5MB・4000万画素まで)。名前の行の下の領域に、<strong>縦横比を保って</strong>収めて表示します。画像を設定した直後は、機器の幅はそのままで、高さが画像に合わせて広がります。幅や高さは、あとから変えられます。<strong>画像を外す</strong>と、小さなアイコンに戻ります。</li><li>取り込むときに、画像は長辺640pxまで縮小し、図のファイルの中に入れます(元の画像は残りません。図のファイルを渡せば、画像も一緒に渡ります)。使っていない画像は、保存のときに捨てられます。1つの図には、画像を50枚まで・合計5MBまで入れられます。</li><li>JPEG は透明にできないので、白い背景が残ります。<strong>ダークモードで使うなら、背景を透明にした PNG がおすすめです</strong>。SVG 形式の画像には対応していません。</li><li><strong>複数の機器を選んでいるときも、画像を設定できます</strong>(右パネルの「画像」)。選んだ機器すべてに同じ画像が付き(種類が違っても、すでに別の画像があっても上書きします。枠は対象外です)、機器ごとに、幅はそのままで高さが画像に合わせて広がります。「画像を外す」も、選んだ機器すべてに効きます。元に戻すは1回です。</li><li>機器をコピー・複製すると、同じ画像を共有します。SVG・PNG出力にも画像が入ります。</li><li>画像の権利(著作権・商標など)は、利用者の責任です。</li></ul>
+<h3 id="s11">機器を「この図の機器」に登録する</h3>
+<ul><li>機器を1台だけ選び、右パネルの画像欄にある<strong>この機器を登録…</strong>を押します。登録名(前後の空白を除いて1〜100文字)を入力すると、その機器の<strong>有効なポート構成・画像・大きさ</strong>が、パレットの「この図の機器」に追加されます。型番・台数・位置は登録されません。</li><li>同じ登録名があれば、<code>(2)</code>、<code>(3)</code>のように番号が付きます。「この図の機器」からは、標準機器と同じように、クリック・ドラッグ・Shift+ドロップの一列配置で置けます。登録した画像と大きさも引き継がれます。</li><li>登録は、その図のファイルの中だけで使えます。標準機器を含め、1つの図に保持できる機器の種類は200件までです。</li><li>登録を消すには、パレット項目の小さな<strong>×</strong>を押します。その登録から置いた機器が1台でも残っている間は削除できず、理由が画面右上に出ます。先に該当する機器を削除してください。登録の削除は「元に戻す」で戻せます。</li></ul>
+<h3 id="s12">台数が複数の機器</h3>
+<p>台数を2以上にすると、<strong>台数ぶんのポート</strong>が表示されます。台ごとに別の行き先へつなげます。ツールチップには「LAN(3台目)」のように、何台目かが出ます。台数を減らして、接続のあるポートがなくなるときは、確認が出ます。</p>
+<p>台数は<strong>1〜999</strong>、表示されるポートの合計(台数ぶんを含む)は<strong>1機器あたり5000まで</strong>です。画面が固まるのを防ぐため、上限を超える値や図のファイルは受け付けません。</p>
+<h2 id="s13">4. ポートの設定</h2>
+<figure>
+<svg viewBox="0 0 720 230" role="img" aria-label="ポートの形: 入力は内向きの三角、出力は外向きの三角、入出力は四角。空きは白抜き、接続済みは塗りつぶし">
+  <rect class="dev" x="250" y="40" width="220" height="110" rx="8"/>
+  <text x="318" y="100" style="font-size:15px">アンプ</text>
+  <polygon points="234,70 250,80 234,90" style="fill:var(--bg);stroke:var(--audio);stroke-width:2"/>
+  <polygon points="470,70 486,80 470,90" style="fill:var(--audio);stroke:var(--audio);stroke-width:2"/>
+  <rect x="352" y="150" width="16" height="16" style="fill:var(--bg);stroke:var(--lan);stroke-width:2"/>
+  <g style="font-size:13px">
+    <line x1="150" y1="80" x2="228" y2="80" stroke="var(--muted)"/><text x="30" y="85">入力(内向きの三角)</text>
+    <line x1="494" y1="80" x2="560" y2="80" stroke="var(--muted)"/><text x="566" y="85">出力(外向きの三角)</text>
+    <line x1="360" y1="170" x2="360" y2="196" stroke="var(--muted)"/><text x="290" y="214">入出力(四角形)</text>
+  </g>
+  <text class="small" x="30" y="124">白抜き = 空き</text>
+  <text class="small" x="566" y="124">塗りつぶし = 接続済み</text>
+</svg>
+<figcaption>入力は左、出力は右に並ぶのが標準です。ポートにマウスを合わせると名前が出ます。</figcaption>
+</figure>
+<p>機器を選ぶと、パネルの「ポート」に、ポートの<strong>グループ</strong>が並びます。グループごとに次を設定します。</p>
+<div class="tbl"><table><thead><tr><th>項目</th><th>内容</th></tr></thead><tbody><tr><td>信号</td><td>信号の種類。線とポートの色が決まります</td></tr><tr><td>方向</td><td>入力 / 出力 / 入出力。マークの形で区別します(入力=内向きの三角、出力=外向きの三角、入出力=四角形)</td></tr><tr><td>位置</td><td>機器の左・右・上・下のどの辺に並べるか</td></tr><tr><td>数</td><td>ポートの数</td></tr><tr><td>接続</td><td>「1本まで」または「複数可」(通常は1本まで)</td></tr><tr><td>表示名</td><td>ポートの名前。ポートが1つだけなら番号なし(「LAN」)、2つ以上なら番号付き(「LAN 1」)</td></tr><tr><td>開始番号</td><td>表示番号の開始値(0〜9999)</td></tr></tbody></table></div>
+<ul><li>「ポート番号を表示」を選ぶと、選択した1台の機器内に、ポートの番号を表示します(複数のポートがあるグループは、接頭辞を除いた番号だけ。ポートが1つだけのグループは名前のまま)。複数接続できるポートには外側の輪郭が付きます。</li><li>「ポートを追加」で、グループを足せます。変更はその機器だけに効きます。同じ種類の他の機器は変わりません。</li><li>左・右の辺にあるグループの<strong>方向</strong>を変えると、位置も合わせて変わります(<strong>入力は左、出力は右</strong>)。入出力にしたときは今の辺のまま、上・下の辺のグループは動きません。1つずつ動かしたポート(Shift+ドラッグ)も、置いた場所のままです。</li><li>ポートのマークは、空きなら白抜き、接続済みなら信号の色で塗りつぶされます(同じ系統の信号どうしをつなぐと、線と両端のポートは、サブ信号のある側の色にそろいます。系統が違う接続は、各ポートの色のままです)。ポートに<strong>マウスを合わせる</strong>と、名前が出ます。</li><li><strong>ポートを1つずつ動かす</strong>: Shift を押しながらポートをドラッグします。最も近い辺の、グリッド上の位置に置かれます。別のポートと同じ場所へは置けません。パネルの「ポート位置を自動配置に戻す」で、元に戻せます。</li><li><strong>ポートをまとめて動かす</strong>: 何もない場所から Shift+ドラッグで枠を引いてポートを選び(「まとめて接続する」の1.)、Shift を押したまま、選んだポートのどれかをドラッグします。選んだポートが、<strong>間隔と並び順を保ったまま</strong>一緒に動きます(掴んだポートが落とした位置へ来ます)。別の辺へ落とすと、全部がその辺へ移ります。<ul><li>まとめて動かせるのは、選んだポートが<strong>同じ機器の同じ辺</strong>にあるときだけです。別の機器や別の辺にまたがるとき、また、1辺に並びきらず内側へ折り返した段をまたぐときは、掴んだポートだけが動きます。</li><li>辺の端を越える位置へ落としたときは、間隔を保ったまま辺の内側へ寄せます。1つでもほかのポートと重なるとき、または辺に並びきらないときは、どれも動きません。選択はそのまま残るので、選び直さずに別の場所を試せます。</li><li>「元に戻す」1回で、まとめて戻ります。</li></ul></li></ul>
+<h2 id="s14">5. 接続する</h2>
+<figure>
+<svg viewBox="0 0 720 250" role="img" aria-label="ポートをドラッグして別のポートに落とすと線が引かれる">
+  <rect class="dev" x="40" y="50" width="150" height="70" rx="6"/><text x="70" y="90" style="font-size:14px">エンコーダ</text>
+  <rect class="dev" x="520" y="50" width="150" height="70" rx="6"/><text x="548" y="90" style="font-size:14px">スイッチ</text>
+  <rect class="dev" x="520" y="150" width="150" height="70" rx="6" style="opacity:.45"/><text x="548" y="190" style="font-size:14px;opacity:.6">スイッチ(別)</text>
+  <polygon points="190,76 206,85 190,94" style="fill:var(--lan);stroke:var(--lan)"/>
+  <circle cx="518" cy="85" r="13" fill="none" stroke="var(--accent)" stroke-width="3"/>
+  <polygon points="520,77 504,85 520,93" style="fill:var(--bg);stroke:var(--lan);stroke-width:2"/>
+  <path d="M206 85 H360 V85 H504" fill="none" stroke="var(--lan)" stroke-width="3" stroke-dasharray="7 5"/>
+  <text x="280" y="70" style="font-size:13px;fill:var(--accent);font-weight:700">① ここからドラッグ</text>
+  <text x="430" y="132" style="font-size:13px;fill:var(--accent);font-weight:700">② 青い輪の上で離す</text>
+  </svg>
+<figcaption>点線はドラッグ中の線です。離すと実線になり、信号の色が付きます。</figcaption>
+</figure>
+<ul><li>一方のポートから、もう一方のポートへドラッグします。線は、直角に自動で引かれます。</li><li><strong>1つのポートに引ける線は1本</strong>です(「複数可」にしたポートを除く)。</li><li>接続のドラッグ中は、<strong>つなぎ先の候補</strong>(同じ信号の種類で、空いているポート)に青い輪が付き、ほかのポートは薄くなります。接続済みのポートから始めたときは、候補が無いので、すべて薄くなります。信号が違うポートや入力同士へも、つなぐこと自体はできます(警告つき)。</li><li>ポートにマウスを合わせると、信号の色の淡い輪で少し大きく表示されます。</li><li>同じポート同士、すでにある接続と同じ組み合わせは、つなげません。理由は、画面右上に数秒だけ出ます。</li><li>線を選んで「削除」(または Delete キー)で消せます。機器を消すと、つながる線も消えます。</li><li>線は、つないだときは自動で配線されます。線を選ぶと出る<strong>ハンドル</strong>(区間の中ほど)をドラッグして、経路を<strong>手で引き直せます</strong>。引き直した経路は覚えられ、保存して開き直しても、ほかの操作で描き直されても、そのまま残ります(「元に戻す」で戻せます)。枠ごと・複数選択で両端の機器をいっしょに動かしたときは、経路もいっしょに動きます。<strong>片方の端の機器だけ</strong>を動かす、大きさやポートを変えるなどで端の位置が変わったときは、古い経路が合わなくなるため、その線は自動配線へ戻ります(もう一度引き直してください)。</li><li>線の色は、出力側ポートの信号の種類で決まります。</li></ul>
+<h3 id="s15">まとめて接続する(複数のポートを一度に)</h3>
+<p>台数が複数の機器や、スイッチのように同じポートが並ぶ機器を、1回の操作でつなげます。</p>
+<ol class="steps"><li>何もない場所(枠(グループ)の内側の空き地でも可)から <strong>Shift を押しながらドラッグ</strong>して枠を引きます。枠に触れたポートが選ばれ(橙の輪)、機器をまたいでも選べます。</li><li>選んだポートの<strong>どれかをドラッグ</strong>して、つなぎたい側のポートに落とします。</li><li>選んだポートは「上から下、左から右」の順に、落とした先のポートから<strong>順に1対1</strong>でつながります(相手は、同じ機器の同じポートグループの中で、落とした先以降の空きポートです)。</li><li>ドラッグ中は、つなぐ組が点線で、つなげないポートが赤い輪と×で示されます。右上の表示は「何本つなぐか」を示します。</li><li>落とすと、まとめて接続されます。<strong>元に戻す(Ctrl+Z)は1回</strong>で全部戻ります。</li></ol>
+<p><strong>落とした先の機器が枠(グループ)の中にあるときは、同じ枠の中の別の機器へも進みます。</strong> 落とした機器のポートを使い切ると、同じ枠の中で「上から下、同じ高さ(機器の高さの半分以内のずれ)なら左から右」の順に後ろにある機器の、同じポートグループ(信号・向きも同じ)の空きポートへ続きます。たとえばアンプの出力を複数選び、枠の中に並べたスピーカーの先頭に落とすと、スピーカー1台ずつに順につながります。対応するポートを持たない機器は飛ばし、枠の外の機器や、落とした機器より前の機器へは進みません。ドラッグ中は、落とし先の枠が点線で囲まれます。枠に入っていない機器は、これまでどおり1台の中だけです。</p>
+<p>つなげないもの(接続しない): すでに接続済みのポート、相手の空きポートが足りない分、信号の種類が違う組、入力同士・出力同士の組。入力と出力が混ざった選択は、全体を接続しません。1本ずつなら、信号違いや入力同士でも警告つきで接続できます。Esc(または何もない場所のクリック)で選択を解除、ドラッグ中の Esc で取り消せます。</p>
+<h2 id="s16">6. 確認事項</h2>
+<p>次の接続は、禁止せずに「確認事項」として知らせます。</p>
+<ul><li>信号の種類が違うポート同士(線は<strong>点線</strong>)</li><li>入力同士、または出力同士(線は<strong>破線</strong>)。「入出力」のポートは、どちらとも組めます。</li></ul>
+<p>ツールバーの「確認事項 N」に件数が出ます。クリックすると、一覧(機器名とポート名、理由)が右パネルに出ます。項目を押すと、該当の線が選ばれます。直すと、自動で一覧から消えます。</p>
+<p>破線と点線は作業用の目印です。SVG/PNG出力では、実線で出力します。</p>
+<h2 id="s17">7. 枠(グループ)</h2>
+<ul><li>パレットの「枠(グループ)」で追加します。枠線をクリックすると選べます。</li><li>枠を<strong>ドラッグ</strong>すると、<strong>枠の中にある機器も一緒に動きます</strong>。角や辺の<strong>ハンドル</strong>で、大きさを変えます(中の機器は動きません)。</li><li>パネルで、枠の名称を編集できます。</li><li><strong>所属は、見た目で決まります</strong>。機器の中心が枠の中にあれば、その枠の所属です。枠の中へ動かせば入り、外へ出せば外れます。参加・離脱の操作は要りません。枠が入れ子なら、内側の枠の所属です。</li><li>枠を削除しても、中の機器は残ります。</li></ul>
+<h3 id="s18">メモ(文字だけの書き込み)</h3>
+<p>図の上に、文字だけのメモを置けます(枠も背景もありません)。</p>
+<ul><li>左の「枠」の欄の<strong>メモ(文字だけ)</strong>を、クリックで追加するか、好きな位置へドラッグして置きます。置いた直後は「メモ」という文字が入っているので、右のパネルの<strong>本文</strong>を書き換えてください(複数行、1,000文字まで)。</li><li>パネルでは、<strong>文字色</strong>(色を自由に選べます。「テーマに合わせる」で既定に戻ります)、<strong>文字の大きさ</strong>(8〜48。空欄で標準)、幅・高さを変えられます。色を選ぶとその色に固定され、ライト/ダークを切り替えても変わりません。</li><li>メモは機器と同じように、ドラッグで動かし、角のハンドルで文字の折り返す幅を変えます。矢印キー、コピー・貼り付け・複製、右クリックのメニュー、Delete での削除、「元に戻す」が使えます。メモを2個以上選ぶと、色と文字の大きさをまとめて変えられます。</li><li>枠の中にあるメモ(中心が枠の中)は、枠を動かすと一緒に動き、枠をコピーすると一緒にコピーされます。</li><li>SVG・PNG出力にも入ります(SVGでは本物の文字です)。1ページに100個までです。メモは線をつなげず、確認事項の対象にもなりません。</li></ul>
+<h2 id="s19">8. 凡例(信号の種類)の編集</h2>
+<p>何も選んでいないときの右パネルで、信号の種類を編集します。</p>
+<ul><li>名称と色の変更、並べ替え、追加、削除ができます。色を変えると、図の線・ポート・凡例が一度に変わります。</li><li>信号ごとに<strong>線の種類</strong>(実線・破線・点線)を選べます。色だけでは見分けにくい人や、白黒で印刷するときに役立ちます(たとえば、LANだけ実線、ほかは破線)。凡例の見本とSVG・PNG出力にも同じ線の種類が出ます。ただし、<strong>確認事項のある線</strong>(向きや信号の不一致)は、信号の線の種類にかかわらず、従来どおり破線・点線で示します。</li><li>色は、色の見本をクリックして選びます(ブラウザの色選択画面。色コードで指定したいときは、画面の <code>⇅</code> を押して HEX に切り替えます)。</li><li><strong>サブ信号</strong>: 種類の「サブ追加」で、その種類の下にサブ信号を作れます(階層は2段までです)。たとえば、LAN の下に「制御用LAN」「Dante」を作れます。サブ信号の色は、親の色から作った色で始まり、あとから自由に変えられます。ポートの信号の選択肢では、親の下にサブが字下げして並びます。</li><li><strong>同じ系統の信号どうしの接続</strong>(親とサブ、同じ親の下のサブどうし)は、信号の不一致の警告になりません。スイッチのポートは親の「LAN」のまま、制御用などのサブ信号の機器とつなげます。系統が違う信号(LAN と HDMI など)は、これまでどおり警告になります。</li><li>接続すると、線と両端のポートは、サブ信号のある側の色にそろいます(どちらもサブなら、線を引き始めた側)。</li><li>使われていない種類は、そのまま削除できます。使われている種類(ポートが使っている場合と、機器の種類の定義が参照している場合)は、使っている機器・種類の名前を示して、<strong>別の種類へ付け替えて削除</strong>できます。サブ信号を持つ親は、先にサブ信号を削除してください。</li><li>名称を変えても、内部のIDは変わらないので、接続は切れません。</li><li>新しく作る図の標準は、LAN・CONTROL・HDMI・USB・AUDIO・SERIAL(RS-232C など)の6種類です。すでにある図には、SERIAL は足されません。</li></ul>
+<h2 id="s20">9. 保存・読み込み・出力</h2>
+<div class="tbl"><table><thead><tr><th>操作</th><th>内容</th></tr></thead><tbody><tr><td>保存 / 開く</td><td>図をJSONファイルで保存・読み込みします。Ctrl+S でも保存できます。機器の画像は、図のファイルの中に入ります(図のファイルを渡せば、画像も一緒に渡ります)</td></tr><tr><td>SVG出力</td><td>文字を本物のテキストで出力します。PowerPoint などに貼れます。凡例付き。機器の画像も入ります(下の注意を参照)</td></tr><tr><td>PNG出力</td><td>2倍の解像度の画像です。凡例付き。機器の画像も入ります</td></tr><tr><td>機器一覧(CSV)</td><td>名称・型番・台数・種類・ポート数・場所(属する枠の名称)。同じ機器は1行にまとめ、台数を合計します。Excelで開けます</td></tr></tbody></table></div>
+<p>未保存の変更があるまま「新規」「開く」を選ぶと、確認が出ます。</p>
+<p><strong>PowerPoint に貼るときの注意(画像のある図):</strong> SVG出力では、機器の画像を、SVGの中に画像として埋め込みます。この画像が PowerPoint で表示されるかは、PowerPoint の版によって違うことがあり、<strong>まだ確認できていません</strong>。表示されないときは、<strong>PNG出力</strong>を使ってください(確実に貼れます。ただし、文字は編集できません)。画像のない機器は、従来どおり図形として出力されるので、SVGのまま使えます。</p>
+<h3 id="s21">機器一覧(CSV)を読み込む</h3>
+<p>見積や機器表(Excelなど)から、図の下書き(機器と枠)を作れます。ツールバーの「機器一覧を読み込む」でCSVを選びます。<strong>接続は作りません</strong>(接続は図の上で引きます)。今ある図には<strong>追加</strong>されます(置き換えません)。追加の前に確認が出て、追加は<strong>元に戻す1回</strong>で全部戻ります。</p>
+<p><strong>CSVの作り方</strong>: まず「機器一覧(CSV)」で書き出し、1行目(見出し)はそのままに、行を書き換えたり足したりします。見本は <a href="sample_devices.csv">docs/sample_devices.csv</a> です。</p>
+<div class="tbl"><table><thead><tr><th>見出し(日本語 / 英語)</th><th>内容</th></tr></thead><tbody><tr><td>名称 / Name(<strong>必須</strong>)</td><td>機器の名前</td></tr><tr><td>型番 / Model</td><td>型番</td></tr><tr><td>台数 / Quantity</td><td>1〜999の整数(空なら1)。<strong>1つの機器の台数</strong>として入ります(台数ぶんのポートが付く)</td></tr><tr><td>種類 / Type</td><td>標準機器の名前(下記)。空なら汎用機器</td></tr><tr><td>ポート数 / Ports</td><td>整数(空でもよい)。種類が「スイッチ」の行だけ、<strong>LANポートの数として使われます</strong>(空・0は8ポート。台数ぶんを含めて1機器あたり5000ポートまで)。ほかの種類では読み込みでは使いません(ポート構成は種類の標準のものになります)</td></tr><tr><td>場所 / Location</td><td>同じ場所の機器を、同じ名前の枠にまとめます。空なら枠に入れません</td></tr></tbody></table></div>
+<ul><li><strong>見出しは、上の名前(日本語または英語)と完全に同じものだけ</strong>を受け付けます(前後の空白は無視)。「機器」「モデル」「name」などの別名は受け付けません。列の順番は自由です。</li><li><strong>知らない見出しの列</strong>(備考など)は読み込まず、確認の画面に「読み込まない列」と出ます(見出しの誤字に気づけます)。</li><li><strong>種類は、標準機器の名前と完全に一致</strong>したものだけが対応します(全角・半角、大文字・小文字は区別します。セルの前後の空白だけは無視します)。日本語: 汎用機器 / PC / タッチパネル / カメラ / マイク / スピーカ / アンプ / DSP / ディスプレイ / エンコーダ / デコーダ / スイッチ。英語: Generic device / PC / Touch panel / Camera / Microphone / Speaker / Amplifier / Display / Encoder / Decoder / Switch。一致しない種類(この図だけの機器の名前を含む)は<strong>汎用機器</strong>になり、確認の画面に出ます。</li><li>書き出したCSVを読み込むと、名称・型番・台数・種類・場所は保たれますが、<strong>ポート構成は標準に戻り</strong>、別々に置いていた同じ機器は1つの機器(台数)にまとまります。</li><li><strong>配置</strong>: 場所ごとに枠を作り、枠の中へ左から右へ折り返して並べます。今ある機器・枠の下から始め、<strong>ページに収まらない分は置きません</strong>(ページは大きくしません。置けなかった機器は確認の画面に出ます)。1台も置けないときは、ページを大きくするよう案内が出ます。</li><li><strong>エラー</strong>(何も追加されません): 1行目に「名称」の列がない・同じ列が2つある、名称が空の行、台数やポート数が使えない値、引用符が閉じていない。行番号つきで表示されます。</li><li><strong>文字コード</strong>: UTF-8(BOM付きを含む)と Shift_JIS を自動で判別します。Excelで「CSV(カンマ区切り)」として保存したファイルを、そのまま読み込めます。文字化けの恐れがあるときは警告が出ます。</li><li>書き出しは、先頭が <code>=</code> <code>+</code> <code>-</code> <code>@</code> の値の前に <code>'</code> を付けます(表計算ソフトで数式として実行されないため)。読み込みでは、この <code>'</code> を取り除いて元に戻します。</li></ul>
+<h2 id="s22">10. キーボード操作</h2>
+<div class="tbl"><table><thead><tr><th>キー</th><th>動作</th></tr></thead><tbody><tr><td>Ctrl+Z</td><td>元に戻す</td></tr><tr><td>Ctrl+Y / Ctrl+Shift+Z</td><td>やり直し</td></tr><tr><td>Ctrl+C / Ctrl+V</td><td>選んだ機器・枠のコピー / 貼り付け</td></tr><tr><td>Ctrl+D</td><td>選んだ機器・枠をその場に複製</td></tr><tr><td>Ctrl+S</td><td>保存</td></tr><tr><td>Ctrl+ホイール</td><td>カーソル位置を中心に拡大・縮小</td></tr><tr><td>Ctrl+<code>+</code> / Ctrl+<code>-</code> / Ctrl+0</td><td>拡大 / 縮小 / 100%に戻す</td></tr><tr><td>Ctrl+A</td><td>すべて(機器・枠・線)を選ぶ</td></tr><tr><td>矢印キー</td><td>選んだ機器・枠・メモを、グリッド1つ分動かす</td></tr><tr><td>Delete / Backspace</td><td>選んだ機器・線・枠を削除</td></tr><tr><td>右クリック</td><td>メニュー(コピー・複製・削除・貼り付け・すべて選択、機器を2台以上選んでいるときは揃え・等間隔)</td></tr><tr><td>ドラッグ(機器のハンドル。機器を1台だけ選んだとき)</td><td>大きさを変える</td></tr><tr><td>Shift+ドラッグ(機器のハンドル)</td><td>画像のある機器を、画像の縦横比に合わせて大きさを変える</td></tr><tr><td>Shift+ドラッグ(ポート)</td><td>ポートの位置を動かす(枠で選んだ同じ機器・同じ辺のポートなら、まとめて動かす)</td></tr><tr><td>ドラッグ(何もない場所)</td><td>枠で囲んだ機器・枠・線を選ぶ</td></tr><tr><td>Ctrl+クリック / Shift+クリック</td><td>選択に足す / 外す</td></tr><tr><td>Shift+ドロップ(パレットの機器)</td><td>個数・向き・間隔を決めて、一列に並べて追加</td></tr><tr><td>Shift+ドラッグ(何もない場所)</td><td>枠で囲んだポートを選ぶ(ドラッグで、まとめて接続)</td></tr><tr><td>Esc</td><td>ポートの選択を解除 / ドラッグ中なら取り消し</td></tr><tr><td>Tab</td><td>パネルの次の入力欄へ(値を確定して移動)</td></tr></tbody></table></div>
+<h2 id="s23">11. 既知の制約</h2>
+<ul><li>図は1ページだけです。複数ページには対応していません。</li><li>SVG 形式の画像と、画像の切り抜き・回転には対応していません。画像は、元のファイルが5MB・4000万画素まで、図に入れるときに長辺640pxまで縮小します(拡大して使うとぼやけます)。1つの図に、画像は50枚・合計5MBまでです。</li><li>「この図の機器」に登録したものは、名前の変更や中身の編集ができません(削除して、登録し直してください)。登録は、その図のファイルの中だけで使えます。</li><li>線の経路を、手で調整する機能はありません。</li><li>大きさの上限があります(画面が固まるのを防ぐためです)。1機器あたり: 台数1〜999、ポートの合計5000個まで。1ページあたり: 機器2000台、ポートの合計20000個、接続20000本まで。図のファイルは20MB、機器一覧のCSVは5MB(データ行は10000行)までです。上限を超えるファイルは読み込めません。</li><li>枠をドラッグしている間は、中の機器がついてこず、ドロップした時点で一斉に動きます。</li><li>Firefox・Safari での動作は、確認していません。</li><li>PowerPoint 向けの直接の出力(.pptx)は未対応です。SVG出力を貼り付けてください。</li></ul>
+</main>
+</div>
+</body>
+</html>
