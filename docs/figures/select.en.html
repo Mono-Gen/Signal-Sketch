@@ -1,0 +1,22 @@
+<figure>
+<svg viewBox="0 0 720 260" role="img" aria-label="Two box-selection modes: left to right selects only what is fully inside, right to left selects the lines it touches">
+  <rect class="area" x="8" y="8" width="344" height="244" rx="8"/>
+  <rect class="area" x="368" y="8" width="344" height="244" rx="8"/>
+  <text x="22" y="34" style="font-size:14px;font-weight:700">① Drag left to right (blue solid)</text>
+  <text x="382" y="34" style="font-size:14px;font-weight:700">② Drag right to left (green dashed)</text>
+  <rect class="dev" x="28" y="90" width="80" height="44" rx="6" style="stroke:var(--accent);stroke-width:3"/><text x="44" y="118" style="font-size:13px">Device A</text>
+  <rect class="dev" x="250" y="160" width="80" height="44" rx="6"/><text x="266" y="188" style="font-size:13px">Device B</text>
+  <path d="M108 112 H180 V182 H250" fill="none" stroke="var(--lan)" stroke-width="3"/>
+  <rect x="16" y="68" width="116" height="78" style="fill:var(--accent);fill-opacity:.12;stroke:var(--accent);stroke-width:1.5"/>
+  <path d="M30 60 H100" stroke="var(--accent)" stroke-width="2.5"/><polygon points="100,54 112,60 100,66" fill="var(--accent)"/>
+  <text x="22" y="236" style="font-size:12.5px">Only the device fully inside is selected (not the line)</text>
+  <rect class="dev" x="388" y="90" width="80" height="44" rx="6"/><text x="404" y="118" style="font-size:13px">Device A</text>
+  <rect class="dev" x="610" y="160" width="80" height="44" rx="6"/><text x="626" y="188" style="font-size:13px">Device B</text>
+  <path d="M468 100 H530 V172 H610" fill="none" stroke="var(--accent)" stroke-width="4"/>
+  <path d="M468 120 H555 V192 H610" fill="none" stroke="var(--accent)" stroke-width="4"/>
+  <rect x="506" y="68" width="106" height="140" style="fill:var(--ok);fill-opacity:.12;stroke:var(--ok);stroke-width:1.5;stroke-dasharray:6 4"/>
+  <path d="M600 60 H530" stroke="var(--ok)" stroke-width="2.5"/><polygon points="530,54 518,60 530,66" fill="var(--ok)"/>
+  <text x="382" y="236" style="font-size:12.5px">Only the lines the box touches are selected (no device)</text>
+</svg>
+<figcaption>Both boxes are drawn by dragging from an empty spot. To select and delete only wires, draw a thin box that touches no device from right to left, as on the right.</figcaption>
+</figure>

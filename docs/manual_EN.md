@@ -64,6 +64,8 @@ If the devices do not fit, you can enlarge the page (the drawing area). With not
   - **Drag from right to left** (green dashed box): everything the box **touches** is selected. To select only wires, draw a thin box across them from right to left, without touching any device; then press Delete to remove just those lines.
   - A frame (group) is selected **only when the box touches its outline**. Boxing just the empty inside of a frame does not select it.
   - You cannot start from an empty spot inside a frame (that would move the frame); draw the box from outside it.
+<!-- fig:select -->
+
 - **Ctrl (Cmd on Mac) or Shift + click** adds to or removes from the selection. **Ctrl+A** selects everything.
 - With two or more selected, the right panel shows the count. **Delete** (or the Delete button) removes them together, and one Undo brings them back. Copy and duplicate (next section) also work on everything selected.
 - With two or more devices selected, **Change together** in the panel sets the **name, model, quantity, width and height** of all of them at once. A field shows the shared value when all selected devices agree, and is blank (with a faint "Mixed values") when they differ. **Only the fields you edit** are applied; the rest stay as they are. It also works on a mix of device types. One Undo reverts all of them. Clearing the quantity field means "leave unchanged" (to remove the quantity mark, select the devices one by one).
