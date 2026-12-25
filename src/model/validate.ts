@@ -7,7 +7,7 @@ import { LINE_STYLES } from './lineStyle';
 import { isHexColor } from './signalActions';
 import { MAX_TEMPLATES } from './templateActions';
 import { CURRENT_VERSION, DOCUMENT_FORMAT } from './types';
-import type { DiagramDocument, DeviceTemplate } from './types';
+import type { DiagramDocument, DiagramLink, DeviceTemplate } from './types';
 
 export interface ValidationResult {
   ok: boolean;
@@ -339,7 +339,46 @@ export function validateDocument(input: unknown): ValidationResult {
       }
     }
   }
+  checkLinks(doc, errors);
   return { ok: errors.length === 0, errors };
+}
+
+/** ページをまたぐ接続。端のページ・機器・ポートが実在し、別々のページであること */
+function checkLinks(doc: DiagramDocument, errors: string[]): void {
+  if (doc.links === undefined) return;
+  if (!Array.isArray(doc.links)) {
+    errors.push('links は配列である必要があります');
+    return;
+  }
+  const ids = new Set<string>();
+  for (const l of doc.links as unknown[]) {
+    if (errors.length >= MAX_SHAPE_ERRORS) return;
+    const ok = (v: unknown) => isRecord(v) && typeof v.pageId === 'string' && typeof v.nodeId === 'string' && typeof v.portId === 'string';
+    if (!isRecord(l) || typeof l.id !== 'string' || !ok(l.from) || !ok(l.to)) {
+      errors.push('links の要素は { id, from, to } の形式である必要があります');
+      continue;
+    }
+    const link = l as unknown as DiagramLink;
+    if (ids.has(link.id)) errors.push(`ページをまたぐ接続のIDが重複しています: ${link.id}`);
+    ids.add(link.id);
+    if (link.from.pageId === link.to.pageId) errors.push(`接続 ${link.id} の両端が同じページです`);
+    for (const end of [link.from, link.to]) {
+      const node = doc.pages.find((p) => p.id === end.pageId)?.nodes.find((n) => n.id === end.nodeId);
+      const tpl = node ? doc.deviceTemplates.find((t) => t.id === node.templateId) : undefined;
+      let found = false;
+      if (node && tpl) {
+        const groups = resolvePortGroups(tpl, node);
+        if (!exceedsPortLimit(groups, node.count ?? 1)) {
+          try {
+            found = expandUnits(expandPortGroups(groups), node.count ?? 1).some((p) => p.id === end.portId);
+          } catch {
+            // 不正なグループ定義は、別の検査が報告済み
+          }
+        }
+      }
+      if (!found) errors.push(`接続 ${link.id} が存在しないポートを参照しています: ${end.pageId}/${end.nodeId}/${end.portId}`);
+    }
+  }
 }
 
 function checkPortPlacements(

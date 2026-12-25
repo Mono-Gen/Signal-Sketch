@@ -6,7 +6,9 @@ import { resizeNodeRect } from '../model/imageActions';
 import type { Action, ActionResult } from '../model/actions';
 import { moveSelection, resizeFrame } from '../model/frames';
 import { moveNotes, resizeNote } from '../model/noteActions';
+import { addLinks, linksOnPage } from '../model/links';
 import { setEdgeWaypoints } from '../model/waypoints';
+import type { DocumentStore } from '../state/store';
 import type { DiagramView, ViewCallbacks } from '../view/diagramView';
 import type { PropertiesPanel } from './propertiesPanel';
 import type { SetStatus } from './statusBar';
@@ -20,6 +22,7 @@ export interface ViewCallbacksDeps {
   /** ビューとパネルは、このコールバックを渡して作るので、あとから取り出せるようにする(作成順の循環を避ける) */
   getView(): DiagramView;
   getPanel(): PropertiesPanel;
+  getStore(): DocumentStore;
 }
 
 /** まとめて接続の計画を反映して、結果を通知する(ドラッグと、接続先の一覧で共有する) */
@@ -35,7 +38,7 @@ export function applyBulkPlan(plan: BulkPlan, deps: Pick<ViewCallbacksDeps, 'pag
     setStatus('warn', t('status.bulkNothing', { reasons }));
     return;
   }
-  if (!apply(addEdges(pageId, plan.pairs)).ok) return;
+  if (!apply(plan.toPageId ? addLinks(pageId, plan.toPageId, plan.pairs) : addEdges(pageId, plan.pairs)).ok) return;
   if (plan.skipped.length === 0) setStatus('ok', t('status.bulkConnected', { count: plan.pairs.length }));
   else setStatus('warn', t('status.bulkConnectedSkipped', { count: plan.pairs.length, skipped: plan.skipped.length, reasons }));
 }
@@ -106,11 +109,19 @@ export function createViewCallbacks(deps: ViewCallbacksDeps): ViewCallbacks {
     onBulkConnect(plan) {
       applyBulkPlan(plan, { pageId: deps.pageId, apply, setStatus });
     },
+    onOpenLink(linkId) {
+      // 札をダブルクリックしたら、相手のページへ移り、相手側の札を選んでポートを強調する
+      const found = linksOnPage(deps.getStore().doc, deps.pageId).find((l) => l.link.id === linkId);
+      if (!found) return;
+      deps.getStore().setPage(found.far.pageId);
+      deps.getView().selectEdge(linkId);
+      deps.getView().spotlightPorts([found.far]);
+    },
     onSelectionChange() {
       const view = deps.getView();
       const panel = deps.getPanel();
       const sel = view.getSelection();
-      const total = sel.nodeIds.length + sel.edgeIds.length + sel.frameIds.length + sel.noteIds.length;
+      const total = sel.nodeIds.length + sel.edgeIds.length + sel.linkIds.length + sel.frameIds.length + sel.noteIds.length;
       const onlyOne = total === 1;
       if (sel.noteIds.length > 0 && sel.noteIds.length === total) panel.updateNotes(sel.noteIds);
       else if (total >= 2) panel.updateMulti(total, sel.nodeIds);

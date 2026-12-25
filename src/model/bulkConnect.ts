@@ -1,5 +1,6 @@
 import { connectionIssues, rootSignalId } from './diagnostics';
 import { followersInFrame } from './frames';
+import { isLinked, usedRefs } from './links';
 import type { Port } from './ports';
 import { getNodePorts, getPage, layoutNodePorts } from './query';
 import type { DiagramDocument, PortRef } from './types';
@@ -22,6 +23,8 @@ export interface BulkPlan {
   skipped: { ref: PortRef; reason: BulkSkipReason }[];
   /** 全体を断る場合の理由。このとき pairs は空 */
   refused?: BulkRefusal;
+  /** 落とし先が別のページのとき、そのページ(pairs の to はそのページのポート) */
+  toPageId?: string;
 }
 
 export interface Located {
@@ -81,15 +84,18 @@ export function portsInRect(
  * - 信号・方向が合わない組、接続済みの選択ポート、相手が足りない分は、理由つきで除外する。
  *   警告つきで接続できる1本ずつの接続と違い、まとめての接続では不一致を作らない。
  */
-export function planBulkConnect(doc: DiagramDocument, pageId: string, selected: readonly PortRef[], drop: PortRef): BulkPlan {
+export function planBulkConnect(doc: DiagramDocument, pageId: string, selected: readonly PortRef[], drop: PortRef, dropPageId: string = pageId): BulkPlan {
   const empty = (refused: BulkRefusal): BulkPlan => ({ pairs: [], skipped: [], refused });
-  const page = getPage(doc, pageId);
-  if (!page) return empty('unknown-target');
+  const page = getPage(doc, dropPageId);
+  if (!page || !getPage(doc, pageId)) return empty('unknown-target');
+  const cross = dropPageId !== pageId;
   if (selected.length === 0) return empty('no-selection');
 
   const all = locatePorts(doc, pageId);
   const byKey = new Map(all.map((p) => [key(p.ref), p]));
-  const dropPort = byKey.get(key(drop));
+  // 機器IDはページごとに重なりうるので、相手側は別に引く
+  const targets = cross ? new Map(locatePorts(doc, dropPageId).map((p) => [key(p.ref), p])) : byKey;
+  const dropPort = targets.get(key(drop));
   if (!dropPort) return empty('unknown-target');
 
   // 選択の重複・存在しないポートは捨てる(描き直しで機器が消えた後の古い選択など)
@@ -107,40 +113,37 @@ export function planBulkConnect(doc: DiagramDocument, pageId: string, selected: 
   const directions = new Set(sources.map((s) => s.port.direction).filter((d) => d !== 'inout'));
   if (directions.has('in') && directions.has('out')) return empty('mixed-direction');
 
-  const used = new Map<string, number>(); // ポートごとの接続数
-  const bump = (r: PortRef) => used.set(key(r), (used.get(key(r)) ?? 0) + 1);
-  for (const e of page.edges) {
-    bump(e.from);
-    bump(e.to);
-  }
+  const used = new Set(usedRefs(doc, dropPageId).map(key));
+  const sourceUsed = new Set(usedRefs(doc, pageId).map(key));
   const isFree = (p: Located) => p.port.multi || !used.has(key(p.ref));
   const pairKeys = new Set(page.edges.map((e) => `${key(e.from)}|${key(e.to)}`));
-  const connectedPair = (a: PortRef, b: PortRef) => pairKeys.has(`${key(a)}|${key(b)}`) || pairKeys.has(`${key(b)}|${key(a)}`);
+  const connectedPair = (a: PortRef, b: PortRef) =>
+    cross ? isLinked(doc, { pageId, ...a }, { pageId: dropPageId, ...b }) : pairKeys.has(`${key(a)}|${key(b)}`) || pairKeys.has(`${key(b)}|${key(a)}`);
 
   // 相手側の候補。まず落とし先の機器(落とし先以降の同じグループ)、
   // 次に同じ枠の中で読み順が後ろの機器を、落とし先と同じグループ・信号・向きのポートを先頭から。
   const node = page.nodes.find((n) => n.id === drop.nodeId)!;
-  const usable = (p: Located | undefined): p is Located => p !== undefined && !seen.has(key(p.ref)) && isFree(p);
+  const usable = (p: Located | undefined): p is Located => p !== undefined && (cross || !seen.has(key(p.ref))) && isFree(p);
   const group = getNodePorts(doc, node).filter((p) => p.groupId === dropPort.port.groupId);
   const start = group.findIndex((p) => p.id === drop.portId);
   const candidates: Located[] = group
     .slice(Math.max(0, start))
-    .map((p) => byKey.get(key({ nodeId: drop.nodeId, portId: p.id })))
+    .map((p) => targets.get(key({ nodeId: drop.nodeId, portId: p.id })))
     .filter(usable);
-  const sourceNodeIds = new Set(sources.map((s) => s.ref.nodeId));
+  const sourceNodeIds = new Set(cross ? [] : sources.map((s) => s.ref.nodeId));
   for (const other of followersInFrame(page, node)) {
     if (sourceNodeIds.has(other.id)) continue; // 送り側の機器へは進めない(自分自身につながないため)
     for (const p of getNodePorts(doc, other)) {
       if (p.groupId !== dropPort.port.groupId || rootSignalId(doc.signalTypes, p.signalType) !== rootSignalId(doc.signalTypes, dropPort.port.signalType) || p.direction !== dropPort.port.direction) continue;
-      const located = byKey.get(key({ nodeId: other.id, portId: p.id }));
+      const located = targets.get(key({ nodeId: other.id, portId: p.id }));
       if (usable(located)) candidates.push(located);
     }
   }
 
-  const plan: BulkPlan = { pairs: [], skipped: [] };
+  const plan: BulkPlan = { pairs: [], skipped: [], ...(cross ? { toPageId: dropPageId } : {}) };
   let next = 0;
   for (const src of sources) {
-    if (!src.port.multi && used.has(key(src.ref))) {
+    if (!src.port.multi && sourceUsed.has(key(src.ref))) {
       plan.skipped.push({ ref: src.ref, reason: 'source-occupied' });
       continue;
     }

@@ -1,4 +1,5 @@
 import { DEFAULT_SIGNAL_TYPES } from './defaults';
+import { linksOnPage, usedRefs } from './links';
 import { snap } from './grid';
 import { uniqueId } from './ids';
 import { autoNodeSize, DEFAULT_NODE_HEIGHT } from './nodeSize';
@@ -137,7 +138,7 @@ export function addEdge(pageId: string, from: PortRef, to: PortRef): Action {
     const same = (x: PortRef, y: PortRef) => x.nodeId === y.nodeId && x.portId === y.portId;
     const dup = page.edges.some((e) => (same(e.from, from) && same(e.to, to)) || (same(e.from, to) && same(e.to, from)));
     if (dup) return fail('duplicate-edge');
-    const used = (r: PortRef) => page.edges.some((e) => same(e.from, r) || same(e.to, r));
+    const used = (r: PortRef) => usedRefs(doc, pageId).some((u) => same(u, r));
     // 複数接続を許可したポート(並列のスピーカーなど)以外は、1ポート1本
     if ((used(from) && !pa.multi) || (used(to) && !pb.multi)) return fail('port-occupied');
     page.edges.push({
@@ -372,9 +373,9 @@ export function lostEdgeIds(
   } catch {
     return [];
   }
-  return page.edges
-    .filter((e) => (e.from.nodeId === nodeId && !kept.has(e.from.portId)) || (e.to.nodeId === nodeId && !kept.has(e.to.portId)))
-    .map((e) => e.id);
+  const lost = (r: PortRef) => r.nodeId === nodeId && !kept.has(r.portId);
+  // ページをまたぐ接続も数える(削除は、ストアの pruneLinks が行う)
+  return [...page.edges.filter((e) => lost(e.from) || lost(e.to)).map((e) => e.id), ...linksOnPage(doc, pageId).filter((l) => lost(l.near)).map((l) => l.link.id)];
 }
 
 /** 台数を変えたとき、なくなる台のポートにつながっている接続のID(画面の確認メッセージに使う) */
@@ -616,7 +617,7 @@ export function setGridEnabled(enabled: boolean): Action {
 /** 機器と接続を削除する。削除した機器につながる接続も一緒に消える */
 export function removeItems(
   pageId: string,
-  items: { nodeIds?: readonly string[]; edgeIds?: readonly string[]; frameIds?: readonly string[]; noteIds?: readonly string[] },
+  items: { nodeIds?: readonly string[]; edgeIds?: readonly string[]; linkIds?: readonly string[]; frameIds?: readonly string[]; noteIds?: readonly string[] },
 ): Action {
   return (doc) => {
     const page = getPage(doc, pageId);
@@ -627,6 +628,10 @@ export function removeItems(
     page.edges = page.edges.filter(
       (e) => !edgeIds.has(e.id) && !nodeIds.has(e.from.nodeId) && !nodeIds.has(e.to.nodeId),
     );
+    if (items.linkIds && doc.links) {
+      const linkIds = new Set(items.linkIds);
+      doc.links = doc.links.filter((l) => !linkIds.has(l.id)); // 端の機器が消えた分は、ストアの pruneLinks が捨てる
+    }
     // 枠だけを消す。中の機器は残る(所属は見た目で決まるので、後始末は要らない)
     const frameIds = new Set(items.frameIds ?? []);
     page.groups = page.groups.filter((g) => !frameIds.has(g.id));

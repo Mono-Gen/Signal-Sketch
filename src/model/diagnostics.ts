@@ -1,3 +1,4 @@
+import { linksOnPage } from './links';
 import { isDirectionMismatch } from './ports';
 import type { Port } from './ports';
 import { findPortByRef, getNodePorts } from './query';
@@ -30,6 +31,8 @@ export interface Diagnostic {
   severity: Severity;
   code: ConnectionIssue | 'broken-edge';
   pageId: string;
+  /** ページをまたぐ接続のとき、to があるページ */
+  toPageId?: string;
   edgeId: string;
   from: { nodeId: string; portId: string };
   to: { nodeId: string; portId: string };
@@ -59,6 +62,13 @@ export function diagnose(doc: DiagramDocument): Diagnostic[] {
         warnings.push({ ...base, key: `${e.id}:${code}`, severity: 'warning', code });
       }
     }
+  }
+  for (const l of doc.links ?? []) {
+    const pa = findPortByRef(doc, l.from.pageId, l.from);
+    const pb = findPortByRef(doc, l.to.pageId, l.to);
+    const base = { pageId: l.from.pageId, toPageId: l.to.pageId, edgeId: l.id, from: l.from, to: l.to };
+    if (!pa || !pb) errors.push({ ...base, key: `${l.id}:broken-edge`, severity: 'error', code: 'broken-edge' });
+    else for (const code of connectionIssues(pa, pb, doc.signalTypes)) warnings.push({ ...base, key: `${l.id}:${code}`, severity: 'warning', code });
   }
   return [...errors, ...warnings];
 }
@@ -106,6 +116,12 @@ export function planConnectionColors(
     lineSignal.set(e.id, look.line);
     note(`${e.from.nodeId}/${e.from.portId}`, look.ports);
     note(`${e.to.nodeId}/${e.to.portId}`, look.ports);
+  }
+  // ページをまたぐ接続の、このページ側のポート
+  for (const { link, near } of linksOnPage(doc, page.id)) {
+    const from = findPortByRef(doc, link.from.pageId, link.from);
+    const to = findPortByRef(doc, link.to.pageId, link.to);
+    if (from && to) note(`${near.nodeId}/${near.portId}`, connectionLook(doc.signalTypes, from.signalType, to.signalType).ports);
   }
   const portSignal = new Map<string, string>();
   for (const [key, set] of wanted) {

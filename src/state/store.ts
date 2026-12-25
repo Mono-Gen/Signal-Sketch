@@ -1,6 +1,7 @@
 import type { Action, ActionResult } from '../model/actions';
 import { documentLimitIssue } from '../model/docLimits';
 import { usedAssets } from '../model/imageActions';
+import { linksOnPage, pruneLinks } from '../model/links';
 import type { DiagramDocument, Page } from '../model/types';
 import { reconcileWaypoints } from '../model/waypoints';
 
@@ -51,7 +52,7 @@ export class DocumentStore {
   /** 元に戻す・やり直しで、表示していないページだけが変わったら、そのページを見せる */
   private followChange(before: DiagramDocument): void {
     this.keepPage(before);
-    const json = (doc: DiagramDocument, id: string) => JSON.stringify(doc.pages.find((p) => p.id === id));
+    const json = (doc: DiagramDocument, id: string) => JSON.stringify([doc.pages.find((p) => p.id === id), linksOnPage(doc, id).map((l) => l.link)]);
     if (json(before, this.currentPage) !== json(this.current, this.currentPage)) return;
     const changed = this.current.pages.find((p) => json(before, p.id) !== json(this.current, p.id));
     if (changed) this.currentPage = changed.id;
@@ -94,6 +95,7 @@ export class DocumentStore {
     if (!result.ok) return result;
     // 機器やポートが動いたとき、手動で引き直した線の経路を追従させる(または捨てる)
     reconcileWaypoints(this.current, draft);
+    pruneLinks(draft); // 端の機器・ポート・ページが無くなった、ページをまたぐ接続を捨てる(同じ1回の操作として戻せる)
     // どの機器・登録テンプレートからも使われなくなった画像は、図から外す(外す・差し替える・機器を消すたびに、枚数の上限へ近づかないよう)
     if (draft.assets && Object.keys(draft.assets).length > 0) {
       const used = usedAssets(draft);

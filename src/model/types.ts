@@ -99,6 +99,18 @@ export interface DiagramEdge {
   waypoints?: { x: number; y: number }[];
 }
 
+/** ページをまたぐ接続の端 */
+export interface LinkEnd extends PortRef {
+  pageId: string;
+}
+
+/** ページをまたぐ接続。from と to は別のページ */
+export interface DiagramLink {
+  id: string;
+  from: LinkEnd;
+  to: LinkEnd;
+}
+
 export interface DiagramGroup {
   id: string;
   label: string;
@@ -153,4 +165,6 @@ export interface DiagramDocument {
   /** 取込アイコン: assetId -> data URI */
   assets: Record<string, string>;
   pages: Page[];
+  /** ページをまたぐ接続。無ければ省略 */
+  links?: DiagramLink[];
 }

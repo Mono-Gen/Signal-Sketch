@@ -1,4 +1,5 @@
 import { planConnectionColors } from '../model/diagnostics';
+import { linksOnPage } from '../model/links';
 import { markerSpec, MULTI_OUTLINE_GAP, portLabelPosition, portLabelText } from '../model/portMarker';
 import type { CompassDirection } from '../model/portMarker';
 import type { PortPlacement } from '../model/portLayout';
@@ -37,6 +38,7 @@ export function buildLookContext(doc: DiagramDocument, page: Pick<Page, 'id' | '
     connected.add(portKey(e.from.nodeId, e.from.portId));
     connected.add(portKey(e.to.nodeId, e.to.portId));
   }
+  for (const { near } of linksOnPage(doc, page.id)) connected.add(portKey(near.nodeId, near.portId));
   return {
     theme,
     signals: new Map(doc.signalTypes.map((s) => [s.id, s])),

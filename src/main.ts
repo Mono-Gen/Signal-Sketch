@@ -49,7 +49,7 @@ function apply(action: Action): ActionResult {
 }
 
 // ビューとパネルは、互いのコールバックから参照されるので、作成後に取り出せるようにしておく
-const view: DiagramView = new DiagramView(graphEl, store, createViewCallbacks({ get pageId() { return store.pageId; }, apply, setStatus, getStatusText: statusBar.text, getView: () => view, getPanel: () => panel }));
+const view: DiagramView = new DiagramView(graphEl, store, createViewCallbacks({ get pageId() { return store.pageId; }, apply, setStatus, getStatusText: statusBar.text, getView: () => view, getPanel: () => panel, getStore: () => store }));
 
 const panel = new PropertiesPanel($('props'), {
   getDoc: () => store.doc,

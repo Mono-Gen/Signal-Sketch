@@ -1,6 +1,7 @@
 import { t } from '../i18n';
 import { addEdge } from '../model/actions';
 import type { Action, ActionResult } from '../model/actions';
+import { addLink } from '../model/links';
 import { bulkOptions, planBulkConnectMenu, planConnectMenu } from '../model/connectMenu';
 import type { BulkConnectGroup, BulkOption, ConnectGroup } from '../model/connectMenu';
 import type { Port } from '../model/ports';
@@ -39,8 +40,8 @@ export function openConnectMenu(deps: ConnectMenuDeps, from: PortRef, x: number,
   const node = getPage(store.doc, pageId)?.nodes.find((n) => n.id === from.nodeId);
   if (!port || !node) return;
 
-  const portName = (nodeId: string, p: Port): string => {
-    const count = getPage(store.doc, pageId)?.nodes.find((n) => n.id === nodeId)?.count ?? 1;
+  const portName = (nodeId: string, p: Port, onPage: string = pageId): string => {
+    const count = getPage(store.doc, onPage)?.nodes.find((n) => n.id === nodeId)?.count ?? 1;
     return count > 1 ? `${p.label}(${t('tooltip.unit', { unit: p.unit })})` : p.label;
   };
   // 選んだ(2つ以上の)ポートの1つを右クリックしたときは、まとめて接続の一覧にする
@@ -56,9 +57,10 @@ export function openConnectMenu(deps: ConnectMenuDeps, from: PortRef, x: number,
     root.style.top = `${Math.max(EDGE_MARGIN, Math.min(y, window.innerHeight - rect.height - EDGE_MARGIN))}px`;
   };
 
-  const connect = (to: PortRef) => {
+  const connect = (to: PortRef, toPageId: string) => {
     closeConnectMenu();
-    if (deps.apply(addEdge(pageId, from, to)).ok) deps.setStatus('ok', t('status.connected'));
+    const action = toPageId === pageId ? addEdge(pageId, from, to) : addLink({ pageId, ...from }, { pageId: toPageId, ...to });
+    if (deps.apply(action).ok) deps.setStatus('ok', t('status.connected'));
   };
 
   /** 接続先の項目。合わせている間は、図の上の相手ポートを強調する */
@@ -102,21 +104,22 @@ export function openConnectMenu(deps: ConnectMenuDeps, from: PortRef, x: number,
 
   const groupRow = (group: ConnectGroup): HTMLElement[] => {
     const first = group.targets[0];
-    const name = portName(group.nodeId, first.port);
-    const choose = (ref: PortRef, label: string, detail: string) => item([ref], () => connect(ref), label, detail);
+    const name = portName(group.nodeId, first.port, group.pageId);
+    // 別のページのポートは図に出ていないので、強調しない
+    const choose = (ref: PortRef, label: string, detail: string) => item(group.pageId === pageId ? [ref] : [], () => connect(ref, group.pageId), label, detail);
     if (group.targets.length === 1) return [choose(first.ref, group.nodeLabel, name)];
     const main = choose(first.ref, group.nodeLabel, t('connectMenu.free', { port: name, count: group.targets.length }));
-    return expandableRow(main, group.nodeLabel, () => group.targets.map((x) => choose(x.ref, portName(group.nodeId, x.port), '')));
+    return expandableRow(main, group.nodeLabel, () => group.targets.map((x) => choose(x.ref, portName(group.nodeId, x.port, group.pageId), '')));
   };
 
   const bulkRow = (group: BulkConnectGroup): HTMLElement[] => {
     const detail = (o: BulkOption): string => {
-      const params = { port: portName(group.nodeId, o.port), count: o.plan.pairs.length, skipped: o.plan.skipped.length };
+      const params = { port: portName(group.nodeId, o.port, group.pageId), count: o.plan.pairs.length, skipped: o.plan.skipped.length };
       return t(o.plan.skipped.length > 0 ? 'connectMenu.bulkFromSkipped' : 'connectMenu.bulkFrom', params);
     };
     const choose = (o: BulkOption, label: string, text: string) =>
       item(
-        o.plan.pairs.map((p) => p.to),
+        group.pageId === pageId ? o.plan.pairs.map((p) => p.to) : [],
         () => {
           closeConnectMenu();
           applyBulkPlan(o.plan, deps);
@@ -126,18 +129,30 @@ export function openConnectMenu(deps: ConnectMenuDeps, from: PortRef, x: number,
       );
     const main = choose(group.best, group.nodeLabel, detail(group.best));
     if (group.drops.length === 1) return [main];
-    return expandableRow(main, group.nodeLabel, () => bulkOptions(store.doc, pageId, selected, group.drops).map((o) => choose(o, detail(o), '')));
+    return expandableRow(main, group.nodeLabel, () => bulkOptions(store.doc, pageId, selected, group.drops, group.pageId).map((o) => choose(o, detail(o), '')));
+  };
+
+  /** ほかのページの機器の前に、ページ名の見出しを入れる */
+  const appendGroups = <G extends { pageId: string }>(groups: readonly G[], row: (group: G) => HTMLElement[]) => {
+    let current = pageId;
+    for (const group of groups) {
+      if (group.pageId !== current) {
+        current = group.pageId;
+        root.append(el('div', { className: 'connect-menu-page', text: getPage(store.doc, current)?.name ?? '' }));
+      }
+      root.append(...row(group));
+    }
   };
 
   const message = (key: 'connectMenu.occupied' | 'connectMenu.none' | 'connectMenu.bulkNone' | 'error.bulkMixedDirection') => root.append(el('div', { className: 'connect-menu-message', text: t(key) }));
   if (bulk) {
     const plan = planBulkConnectMenu(store.doc, pageId, selected);
     if (plan.reason) message(plan.reason === 'mixed-direction' ? 'error.bulkMixedDirection' : 'connectMenu.bulkNone');
-    else for (const group of plan.groups) root.append(...bulkRow(group));
+    else appendGroups(plan.groups, bulkRow);
   } else {
     const plan = planConnectMenu(store.doc, pageId, from);
     if (plan.reason) message(plan.reason === 'occupied' ? 'connectMenu.occupied' : 'connectMenu.none');
-    else for (const group of plan.groups) root.append(...groupRow(group));
+    else appendGroups(plan.groups, groupRow);
   }
 
   const buttons = () => [...root.querySelectorAll('button')].filter((b) => !b.closest('[hidden]'));

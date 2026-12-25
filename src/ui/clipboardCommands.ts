@@ -75,7 +75,7 @@ export function createClipboardCommands(deps: ClipboardCommandsDeps): ClipboardC
     },
     deleteSelection() {
       const sel = view.getSelection();
-      if (sel.nodeIds.length === 0 && sel.edgeIds.length === 0 && sel.frameIds.length === 0 && sel.noteIds.length === 0) return;
+      if (sel.nodeIds.length === 0 && sel.edgeIds.length === 0 && sel.linkIds.length === 0 && sel.frameIds.length === 0 && sel.noteIds.length === 0) return;
       store.apply(removeItems(deps.pageId, sel));
     },
   };

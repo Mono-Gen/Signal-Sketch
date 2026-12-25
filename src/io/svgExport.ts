@@ -4,6 +4,7 @@ import { estimateTextWidth } from '../model/nodeSize';
 import { PORT_LABEL_SIZE } from '../model/portMarker';
 import type { CompassDirection } from '../model/portMarker';
 import { DASH_PATTERN, lineStyleOf } from '../model/lineStyle';
+import { layoutLinkTags } from '../model/linkTags';
 import { DEFAULT_NOTE_FONT } from '../model/notes';
 import { orderedSignalTypes } from '../model/signalActions';
 import type { DiagramDocument, DiagramNode, DiagramNote, SignalType } from '../model/types';
@@ -264,6 +265,19 @@ export function buildSvg(doc: DiagramDocument, pageId: string, opts: SvgExportOp
 
   const nodes = page.nodes.map((n, i) => nodeSvg(doc, n, i, look, opts, th));
   const notes = (page.notes ?? []).map((n) => noteSvg(n, th));
+  // ページ跨ぎの接続の札
+  // 引き出し線を全部描いてから札を載せる(画面と同じ)
+  const linkTags = layoutLinkTags(doc, pageId);
+  const tagColor = (signalId: string) => esc(signalColor(th, look.signals.get(signalId)?.color ?? '#666666'));
+  const stubs = linkTags.map((tag) => `<path d="${roundedPath(tag.stub, 0)}" fill="none" stroke="${tagColor(tag.signalId)}" stroke-width="${th.edgeWidth}"${dashAttr(look.signals.get(tag.signalId))}/>`);
+  const tags = linkTags.map((tag) => {
+    const color = tagColor(tag.signalId);
+    const { x, y, w: bw, h: bh } = tag.box;
+    return (
+      `<g><rect x="${num(x)}" y="${num(y)}" width="${num(bw)}" height="${num(bh)}" fill="${th.nodeFill}" stroke="${color}" stroke-width="1"/>` +
+      `<text x="${num(x + bw / 2)}" y="${num(y + bh / 2)}" text-anchor="middle" dominant-baseline="central" font-size="${PORT_LABEL_SIZE}" fill="${th.nodeText}">${esc(tag.text)}</text></g>`
+    );
+  });
 
   return [
     `<?xml version="1.0" encoding="UTF-8"?>`,
@@ -273,6 +287,8 @@ export function buildSvg(doc: DiagramDocument, pageId: string, opts: SvgExportOp
     ...notes,
     ...edges,
     ...nodes,
+    ...stubs,
+    ...tags,
     legendSvg(doc, page.size.h, opts, th),
     `</svg>`,
     '',

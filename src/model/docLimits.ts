@@ -50,5 +50,6 @@ export function documentLimitIssue(doc: Pick<DiagramDocument, 'deviceTemplates' 
       if (ports > MAX_PORTS_PER_PAGE) return 'ports';
     }
   }
+  if (Array.isArray((doc as DiagramDocument).links) && (doc as DiagramDocument).links!.length > MAX_EDGES_PER_PAGE) return 'edges';
   return null;
 }

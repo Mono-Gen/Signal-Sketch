@@ -17,9 +17,10 @@ import { imageBox, isImageDataUri } from '../model/images';
 import { iconDataUri } from './icons';
 import { PortInteractions } from './portInteractions';
 import { portTooltipHtml } from './portTooltip';
+import { layoutLinkTags } from '../model/linkTags';
 import { buildLookContext, edgeLook, portKey, portLook } from './portLook';
 import type { LookContext } from './portLook';
-import { FLAT_THEME } from './theme';
+import { FLAT_THEME, signalColor } from './theme';
 import type { Theme } from './theme';
 import { anchorScrollDelta, clampZoom } from './zoom';
 
@@ -48,6 +49,8 @@ export interface ViewCallbacks {
   onPortsMove(nodeId: string, portIds: string[], grabbedId: string, side: Side, pos: number): boolean;
   /** 利用者が選択を変えたとき(描き直しに伴う一時的な解除では呼ばない) */
   onSelectionChange(): void;
+  /** ページ跨ぎの札をダブルクリックした(相手のページへ移る) */
+  onOpenLink(linkId: string): void;
   /** 枠でポートを選んだとき(選んだ数。0 は解除) */
   onPortsSelected(count: number): void;
   /** 選んだポートを、別のポートへまとめてつなぐ操作(割り当ては計画済み。反映はモデル側) */
@@ -84,6 +87,8 @@ export class DiagramView {
   /** 直前のポインタ操作を離したとき、Shift が押されていたか(機器の変形で、画像の縦横比に合わせるかの判定) */
   private shiftAtRelease = false;
   private readonly edgeByCell = new Map<string, string>();
+  /** ページ跨ぎの札(セルID x:接続ID)と、接続ID */
+  private readonly linkByCell = new Map<string, string>();
   private readonly frameByCell = new Map<string, string>();
   private readonly noteByCell = new Map<string, string>();
   private readonly portLabels = new Map<string, string>();
@@ -122,7 +127,8 @@ export class DiagramView {
   }
 
   /** 選択中の機器・接続のID(モデル側のID) */
-  getSelection(): { nodeIds: string[]; edgeIds: string[]; frameIds: string[]; noteIds: string[] } {
+  getSelection(): { nodeIds: string[]; edgeIds: string[]; linkIds: string[]; frameIds: string[]; noteIds: string[] } {
+    const linkIds: string[] = [];
     const nodeIds: string[] = [];
     const edgeIds: string[] = [];
     const frameIds: string[] = [];
@@ -134,11 +140,13 @@ export class DiagramView {
       const f = this.frameByCell.get(id);
       if (n) nodeIds.push(n);
       if (e) edgeIds.push(e);
+      const x = this.linkByCell.get(id);
+      if (x) linkIds.push(x);
       if (f) frameIds.push(f);
       const m = this.noteByCell.get(id);
       if (m) noteIds.push(m);
     }
-    return { nodeIds, edgeIds, frameIds, noteIds };
+    return { nodeIds, edgeIds, linkIds, frameIds, noteIds };
   }
 
   /** 画面の自動配線が決めた各接続の経路(端点を含む。SVG出力で使う)。接続ID → 点列 */
@@ -200,9 +208,9 @@ export class DiagramView {
   }
 
   /** 機器・枠・接続の選択を、まとめて置き換える(右クリックの前の選択を戻すのに使う。存在しないIDは無視する) */
-  setSelection(sel: { nodeIds: readonly string[]; edgeIds: readonly string[]; frameIds: readonly string[]; noteIds?: readonly string[] }): void {
+  setSelection(sel: { nodeIds: readonly string[]; edgeIds: readonly string[]; linkIds?: readonly string[]; frameIds: readonly string[]; noteIds?: readonly string[] }): void {
     const model = this.graph.getDataModel();
-    const ids = [...sel.nodeIds.map((id) => `n:${id}`), ...sel.frameIds.map((id) => `g:${id}`), ...(sel.noteIds ?? []).map((id) => `t:${id}`), ...sel.edgeIds.map((id) => `e:${id}`)];
+    const ids = [...sel.nodeIds.map((id) => `n:${id}`), ...sel.frameIds.map((id) => `g:${id}`), ...(sel.noteIds ?? []).map((id) => `t:${id}`), ...sel.edgeIds.map((id) => `e:${id}`), ...(sel.linkIds ?? []).map((id) => `x:${id}`)];
     this.graph.setSelectionCells(ids.map((id) => model.getCell(id)).filter((c): c is Cell => c != null));
   }
 
@@ -213,9 +221,10 @@ export class DiagramView {
     this.graph.setSelectionCells(cells);
   }
 
-  /** 指定した接続を選択する(モデル側のID)。確認事項の一覧から該当の線へ移るために使う */
+  /** 指定した接続を選択する(モデル側のID。ページ跨ぎの接続は札)。確認事項の一覧から該当の線へ移るために使う */
   selectEdge(edgeId: string): void {
-    const cell = this.graph.getDataModel().getCell(`e:${edgeId}`);
+    const model = this.graph.getDataModel();
+    const cell = model.getCell(`e:${edgeId}`) ?? model.getCell(`x:${edgeId}`);
     if (cell) this.graph.setSelectionCell(cell);
   }
 
@@ -247,7 +256,7 @@ export class DiagramView {
   /** 機器・枠・線をすべて選択する */
   selectAll(): void {
     const model = this.graph.getDataModel();
-    const ids = [...this.nodeByCell.keys(), ...this.frameByCell.keys(), ...this.noteByCell.keys(), ...this.edgeByCell.keys()];
+    const ids = [...this.nodeByCell.keys(), ...this.frameByCell.keys(), ...this.noteByCell.keys(), ...this.edgeByCell.keys(), ...this.linkByCell.keys()];
     this.graph.setSelectionCells(ids.map((id) => model.getCell(id)).filter((c): c is Cell => c != null));
   }
 
@@ -396,8 +405,16 @@ export class DiagramView {
     this.container.addEventListener('pointerup', (ev) => (this.shiftAtRelease = ev.shiftKey), true);
     g.isCellSelectable = (cell: Cell) => {
       const id = cell.getId() as string;
-      return this.nodeByCell.has(id) || this.edgeByCell.has(id) || this.frameByCell.has(id) || this.noteByCell.has(id);
+      return this.nodeByCell.has(id) || this.edgeByCell.has(id) || this.linkByCell.has(id) || this.frameByCell.has(id) || this.noteByCell.has(id);
     };
+    // 札の文字は接続先から作るので、その場で書き換えさせない
+    const isCellEditable = g.isCellEditable.bind(g);
+    g.isCellEditable = (cell: Cell) => !this.linkByCell.has(cell.getId() as string) && isCellEditable(cell);
+    g.addListener(InternalEvent.DOUBLE_CLICK, (_sender: unknown, evt: EventObject) => {
+      const cell = evt.getProperty('cell') as Cell | null;
+      const linkId = cell ? this.linkByCell.get(cell.getId() as string) : undefined;
+      if (linkId) setTimeout(() => this.callbacks.onOpenLink(linkId), 0);
+    });
     // maxGraph 標準のポップアップメニュー処理は、右ボタンを離したときに選択を変えてしまう(複数選択が子セル1つになる)。
     // 右クリックのメニューはアプリ側(ui/contextMenu)が出すので、標準の処理は止める
     (g.getPlugin('PopupMenuHandler') as PopupMenuHandler | undefined)?.setEnabled(false);
@@ -510,7 +527,7 @@ export class DiagramView {
   render(): void {
     this.ports.onRender(); // 描き直しで位置や接続が変わるため、ポートの選択とホバーは持ち越さない
     // ページを切り替えたときは、選択を持ち越さない(IDはページごとに重なりうる)
-    const previous = this.renderedPage === this.store.pageId ? this.getSelection() : { nodeIds: [], edgeIds: [], frameIds: [], noteIds: [] };
+    const previous = this.renderedPage === this.store.pageId ? this.getSelection() : { nodeIds: [], edgeIds: [], linkIds: [], frameIds: [], noteIds: [] };
     if (this.renderedPage !== this.store.pageId) this.graph.clearSelection();
     this.renderedPage = this.store.pageId;
     this.rendering = true;
@@ -520,6 +537,7 @@ export class DiagramView {
       const restore = [
         ...previous.nodeIds.map((id) => model.getCell(`n:${id}`)),
         ...previous.edgeIds.map((id) => model.getCell(`e:${id}`)),
+        ...previous.linkIds.map((id) => model.getCell(`x:${id}`)),
         ...previous.frameIds.map((id) => model.getCell(`g:${id}`)),
         ...previous.noteIds.map((id) => model.getCell(`t:${id}`)),
       ].filter((c): c is Cell => Boolean(c));
@@ -547,6 +565,7 @@ export class DiagramView {
       this.portInfo.clear();
       this.nodeByCell.clear();
       this.edgeByCell.clear();
+      this.linkByCell.clear();
       this.frameByCell.clear();
       this.noteByCell.clear();
       this.portLabels.clear();
@@ -556,6 +575,7 @@ export class DiagramView {
       const portCells = this.drawNodes(doc, page, look, decorations);
       const edgeCells = this.drawEdges(doc, page, look, portCells);
       this.applyZOrder(edgeCells, groupCells);
+      this.drawLinkTags(doc, page, look);
     });
     // 描画状態を取れるのは、更新を終えたあと
     this.markDecorations(decorations);
@@ -789,6 +809,45 @@ export class DiagramView {
     return edgeCells;
   }
 
+  /** ページ跨ぎの接続の札と、ポートからの引き出し線。札は選べる(Delete で接続を消す)が、動かせない */
+  private drawLinkTags(doc: DiagramDocument, page: Page, look: LookContext): void {
+    const g = this.graph;
+    const parent = g.getDefaultParent();
+    const th = this.theme;
+    const tags = layoutLinkTags(doc, page.id);
+    const colorOf = (signalId: string) => signalColor(th, look.signals.get(signalId)?.color ?? '#666666');
+    // 引き出し線を全部描いてから札を載せる(重ねて並ぶ札の文字の上を、ほかの線が通らないように)
+    for (const tag of tags) {
+      const color = colorOf(tag.signalId);
+      const width = th.edgeWidth;
+      for (let i = 1; i < tag.stub.length; i++) {
+        const a = tag.stub[i - 1];
+        const b = tag.stub[i];
+        const part = g.insertVertex({
+          parent,
+          position: [Math.min(a.x, b.x) - width / 2, Math.min(a.y, b.y) - width / 2],
+          size: [Math.abs(a.x - b.x) + width, Math.abs(a.y - b.y) + width],
+          style: { fillColor: color, strokeColor: 'none', pointerEvents: false },
+        });
+        part.setConnectable(false);
+      }
+    }
+    for (const tag of tags) {
+      const color = colorOf(tag.signalId);
+      const id = `x:${tag.linkId}`;
+      const cell = g.insertVertex({
+        parent,
+        id,
+        value: escapeHtml(tag.text),
+        position: [tag.box.x, tag.box.y],
+        size: [tag.box.w, tag.box.h],
+        style: { shape: 'rectangle', fillColor: th.nodeFill, strokeColor: color, strokeWidth: 1, fontColor: th.nodeText, fontSize: PORT_LABEL_SIZE, align: 'center', verticalAlign: 'middle', spacing: 0 },
+      });
+      cell.setConnectable(false);
+      this.linkByCell.set(id, tag.linkId);
+    }
+  }
+
   private applyZOrder(edgeCells: Cell[], groupCells: Cell[]): void {
     const g = this.graph;
     // 重なり順は「グループ枠 < 線 < 機器とポート」にする(実ブラウザの検証で判明した2点)。
@@ -858,7 +917,7 @@ export class DiagramView {
    * イベントの位置にある、モデル側の対象(機器・枠・接続)。ポートの上は、そのポートを持つ機器として返す。
    * 右クリックメニューが、何の上で開かれたかを知るために使う。何もなければ undefined。
    */
-  targetAt(ev: MouseEvent): { kind: 'node' | 'frame' | 'edge' | 'note'; id: string } | undefined {
+  targetAt(ev: MouseEvent): { kind: 'node' | 'frame' | 'edge' | 'link' | 'note'; id: string } | undefined {
     const model = this.graph.getDataModel();
     // 機器の中のアイコンなどの子セルに当たることがあるので、親をたどって機器・枠・接続を探す
     for (let cell: Cell | null | undefined = (() => { const id = this.cellIdAt(ev); return id ? model.getCell(id) : undefined; })(); cell; cell = cell.getParent()) {
@@ -871,6 +930,8 @@ export class DiagramView {
       if (note) return { kind: 'note', id: note };
       const edge = this.edgeByCell.get(id);
       if (edge) return { kind: 'edge', id: edge };
+      const link = this.linkByCell.get(id);
+      if (link) return { kind: 'link', id: link };
       const port = this.portInfo.get(id);
       if (port) return { kind: 'node', id: port.nodeId };
     }

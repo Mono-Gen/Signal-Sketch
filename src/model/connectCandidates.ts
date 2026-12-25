@@ -1,5 +1,6 @@
 import { locatePorts } from './bulkConnect';
 import { rootSignalId } from './diagnostics';
+import { usedRefs } from './links';
 import type { DiagramDocument, PortRef } from './types';
 
 /**
@@ -16,10 +17,7 @@ export function connectCandidates(doc: DiagramDocument, pageId: string, from: Po
   if (!start) return [];
 
   const used = new Set<string>();
-  for (const e of page.edges) {
-    used.add(`${e.from.nodeId}/${e.from.portId}`);
-    used.add(`${e.to.nodeId}/${e.to.portId}`);
-  }
+  for (const r of usedRefs(doc, pageId)) used.add(`${r.nodeId}/${r.portId}`);
   const isFree = (p: { ref: PortRef; port: { multi: boolean } }) => p.port.multi || !used.has(`${p.ref.nodeId}/${p.ref.portId}`);
   if (!isFree(start)) return [];
 

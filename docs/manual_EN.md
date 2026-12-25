@@ -140,7 +140,9 @@ Select a device and the "Ports" section lists its port **groups**. Each group ha
   - If you drop past the end of a side, the ports are pulled back inside it, keeping their spacing. If any of them would land on another port, or they do not fit on the side, none of them moves. The selection stays, so you can try another spot without selecting them again.
   - One Undo puts them all back.
 
-**Pages**: switch pages with the tabs below the diagram. **+** adds a page; you can **Rename** (or double-click a tab), reorder with **← →**, and **Delete page** (undoable). SVG and PNG export the page on screen; the device list and cable list (CSV) cover all pages. Connections across pages are not possible yet.
+**Pages**: switch pages with the tabs below the diagram. **+** adds a page; you can **Rename** (or double-click a tab), reorder with **← →**, and **Delete page** (undoable). SVG and PNG export the page on screen; the device list and cable list (CSV) cover all pages. 
+
+**Connections across pages**: right-click a port and the destination list also shows devices on other pages, under the page name (bulk connect from a port selection works too). Both ports then get a tag reading "page / device port". Double-click a tag to jump to the other page; select a tag and press Delete to remove the connection from both pages. Dragging a line to another page is not possible. The cable list (CSV) has one row for it, with the page name in the place column. Older versions of the app cannot handle drawings that contain these connections.
 
 ## 5. Connecting
 

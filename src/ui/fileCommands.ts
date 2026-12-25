@@ -77,7 +77,7 @@ export function createFileCommands(deps: FileCommandsDeps): FileCommands {
 
   /** 結線表(接続元と接続先の一覧)をCSVで保存する。接続が無ければ、ファイルを作らずに知らせる */
   async function exportCableCsv(): Promise<void> {
-    if (store.doc.pages.every((p) => p.edges.length === 0)) {
+    if (store.doc.pages.every((p) => p.edges.length === 0) && !store.doc.links?.length) {
       setStatus('warn', t('status.cableNone'));
       return;
     }
@@ -152,7 +152,7 @@ export function createFileCommands(deps: FileCommandsDeps): FileCommands {
     store.replace(result.doc);
     const pages = result.doc.pages;
     const sum = (count: (p: (typeof pages)[number]) => number) => pages.reduce((n, p) => n + count(p), 0);
-    setStatus('ok', t('status.loaded', { nodes: sum((p) => p.nodes.length), edges: sum((p) => p.edges.length) }));
+    setStatus('ok', t('status.loaded', { nodes: sum((p) => p.nodes.length), edges: sum((p) => p.edges.length) + (store.doc.links?.length ?? 0) }));
   }
 
   return { confirmDiscard, save, exportCsv, exportCableCsv, exportImage, openFile };

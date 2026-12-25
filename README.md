@@ -21,7 +21,7 @@ The diagram shown is the sample in [docs/sample_diagram.json](docs/sample_diagra
 - Devices with port groups (signal type, direction, side, count, start number); ports can be moved one by one or several at once, and port names can be shown on the diagram
 - Port-to-port connections with automatic orthogonal routing, colored by signal type
 - Issue list for suspicious connections (different signal types, input-to-input / output-to-output)
-- Multiple pages, switched with tabs below the diagram
+- Multiple pages, switched with tabs below the diagram; ports on different pages can be connected, shown as destination tags on both pages
 - Grouping frames (e.g. Rack, Table) whose membership follows position
 - Editable legend (signal types), with sub-signals (e.g. control LAN under LAN); connections within one signal family raise no mismatch issue
 - Adjustable page size (16:9 presets or custom) and zoom
@@ -37,7 +37,7 @@ The diagram shown is the sample in [docs/sample_diagram.json](docs/sample_diagra
 - Japanese / English UI switching
 - Runs from a single HTML file opened in a browser: no server, no installation
 
-Not yet available: connections across pages, direct `.pptx` export.
+Not yet available: direct `.pptx` export.
 
 ## Using it
 
