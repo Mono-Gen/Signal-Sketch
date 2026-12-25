@@ -19,6 +19,6 @@
     "vitest": "5.1.2"
   },
   "dependencies": {
-    "@maxgraph/core": "0.25.2"
+    "@maxgraph/core": "0.25.3"
   }
 }
