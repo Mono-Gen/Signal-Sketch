@@ -283,20 +283,21 @@ Create a first draft of a diagram (devices and frames) from a quote or an equipm
 | Esc | Clear the port selection / cancel while dragging |
 | Tab | Next field in the panel (commits the value and moves on) |
 
-## 11. Known limitations
+## 11. Adjustments for renovation drawings
 
-- A diagram is a single page. Multiple pages are not supported.
+### Moving cross-page tags
+
+Drag a cross-page tag, or move it with the arrow keys. The position is kept relative to the port, so the tag follows its device. Right-click and choose "Reset tag position" to restore the automatic position.
+
+### Existing, new and removed devices
+
+Select one or more devices and change "Status" in the right panel. New devices get a red outline and a "New" mark; devices to be removed get a dashed red outline, a cross and a "Remove" mark. Lines connected to them are unchanged. The device list CSV adds a status column when any device is new or removed, and the column is read back on import.
+
+## 12. Known limitations
+
 - SVG images, cropping and rotating are not supported. An image can be up to 5 MB and 40 million pixels as a file, and is shrunk to at most 640 px on its longest side when added (enlarging it makes it blurry). One diagram can hold up to 50 images, 5 MB in total.
 - Devices registered under "Devices in this diagram" cannot be renamed or edited (delete and register again). Registrations are usable only inside that diagram file.
 - There are size limits (they keep the screen from freezing). Per device: a quantity of 1 to 999 and at most 5000 ports in total. Per page: 2000 devices, 20000 ports in total and 20000 connections. A diagram file can be up to 20 MB, and a device-list CSV up to 5 MB (10000 data rows). Files over a limit cannot be opened.
 - While dragging a frame, the devices inside do not follow; they all move when you drop it.
 - Firefox and Safari have not been checked.
 - There is no direct .pptx export. Paste the SVG export instead.
-
-## Moving cross-page tags
-
-Drag a cross-page tag, or move it with the arrow keys. The position is kept relative to the port, so the tag follows its device. Right-click and choose "Reset tag position" to restore the automatic position.
-
-## Existing, new and removed devices
-
-Select one or more devices and change "Status" in the right panel. New devices get a red outline and a "New" mark; devices to be removed get a dashed red outline, a cross and a "Remove" mark. Lines connected to them are unchanged. The device list CSV adds a status column when any device is new or removed, and the column is read back on import.
