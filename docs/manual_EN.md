@@ -222,6 +222,7 @@ With nothing selected, the right panel edits the signal types.
 | Export SVG | Text is written as real text, so it can be pasted into PowerPoint and similar. Includes the legend. Device images are included (see the note below) |
 | Export PNG | A double-resolution image. Includes the legend. Device images are included |
 | Device list (CSV) | Name, model, quantity, type, ports, location (the name of the frame it belongs to). Identical devices are merged into one row and quantities are summed. Opens in Excel |
+| Cable list (CSV) | One row per connection (number; device, location and port at each end; signal). The output side is listed as "From". Devices with the same name are told apart as "Name #1". Nothing is exported when there are no connections |
 
 If there are unsaved changes, "New" and "Open" ask for confirmation.
 

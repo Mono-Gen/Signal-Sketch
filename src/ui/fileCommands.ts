@@ -1,6 +1,6 @@
 import { t } from '../i18n';
 import { CSV_FORMAT, PNG_FORMAT, SVG_FORMAT, isLikelyLockedError, readTextFile, saveFile, saveTextFile } from '../io/browserFile';
-import { buildDeviceCsv, CSV_BOM } from '../io/csvExport';
+import { buildCableCsv, buildDeviceCsv, CSV_BOM } from '../io/csvExport';
 import { MAX_DOCUMENT_BYTES, parseDocument, serializeDocument } from '../io/fileIo';
 import { buildSvg, svgToPng } from '../io/svgExport';
 import type { DocumentStore } from '../state/store';
@@ -26,6 +26,7 @@ export interface FileCommands {
   confirmDiscard(): boolean;
   save(): Promise<void>;
   exportCsv(): Promise<void>;
+  exportCableCsv(): Promise<void>;
   exportImage(kind: 'svg' | 'png'): Promise<void>;
   openFile(file: File): Promise<void>;
 }
@@ -69,6 +70,34 @@ export function createFileCommands(deps: FileCommandsDeps): FileCommands {
     try {
       const outcome = await saveTextFile(CSV_BOM + csv, 'devices.csv', CSV_FORMAT);
       if (outcome !== 'cancelled') setStatus('ok', t('status.csvExported'));
+    } catch (err) {
+      reportSaveError(err);
+    }
+  }
+
+  /** 結線表(接続元と接続先の一覧)をCSVで保存する。接続が無ければ、ファイルを作らずに知らせる */
+  async function exportCableCsv(): Promise<void> {
+    if (store.doc.pages.every((p) => p.edges.length === 0)) {
+      setStatus('warn', t('status.cableNone'));
+      return;
+    }
+    const csv = buildCableCsv(
+      store.doc,
+      {
+        number: t('cable.number'),
+        fromDevice: t('cable.fromDevice'),
+        fromPlace: t('cable.fromPlace'),
+        fromPort: t('cable.fromPort'),
+        toDevice: t('cable.toDevice'),
+        toPlace: t('cable.toPlace'),
+        toPort: t('cable.toPort'),
+        signal: t('cable.signal'),
+      },
+      (unit) => t('tooltip.unit', { unit }),
+    );
+    try {
+      const outcome = await saveTextFile(CSV_BOM + csv, 'cables.csv', CSV_FORMAT);
+      if (outcome !== 'cancelled') setStatus('ok', t('status.cableExported'));
     } catch (err) {
       reportSaveError(err);
     }
@@ -125,5 +154,5 @@ export function createFileCommands(deps: FileCommandsDeps): FileCommands {
     setStatus('ok', t('status.loaded', { nodes: page.nodes.length, edges: page.edges.length }));
   }
 
-  return { confirmDiscard, save, exportCsv, exportImage, openFile };
+  return { confirmDiscard, save, exportCsv, exportCableCsv, exportImage, openFile };
 }

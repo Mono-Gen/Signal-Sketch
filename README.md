@@ -29,7 +29,7 @@ The diagram shown is the sample in [docs/sample_diagram.json](docs/sample_diagra
 - Connect many ports at once (box-select ports, drag them onto a destination; it continues into the other devices of the same frame)
 - Right-click menu, copy / paste / duplicate, light / dark / automatic color theme
 - Text-only notes on the diagram, with any text color and size
-- Export: JSON (save/open), SVG and PNG (follow the current light/dark theme; text kept as real text, so it pastes into PowerPoint; device images are included, but whether PowerPoint shows images inside an SVG has not been verified, so PNG is the safe choice for them), CSV device list
+- Export: JSON (save/open), SVG and PNG (follow the current light/dark theme; text kept as real text, so it pastes into PowerPoint; device images are included, but whether PowerPoint shows images inside an SVG has not been verified, so PNG is the safe choice for them), CSV device list and cable list
 - Import a device list (CSV) to create a first draft of devices and frames (no connections); the header row must match the exported CSV exactly. Details in the user guide; a sample is in [docs/sample_devices.csv](docs/sample_devices.csv)
 - Set your own images on devices (PNG / JPEG / WebP, stored inside the diagram file) and change device sizes
 - Register a placed device (name, ports, image and size) in the diagram and reuse it from the palette

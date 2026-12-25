@@ -231,6 +231,7 @@ $('btn-save').addEventListener('click', () => void files.save());
 $('btn-svg').addEventListener('click', () => void files.exportImage('svg'));
 $('btn-png').addEventListener('click', () => void files.exportImage('png'));
 $('btn-csv').addEventListener('click', () => void files.exportCsv());
+$('btn-cable-csv').addEventListener('click', () => void files.exportCableCsv());
 $('btn-import-csv').addEventListener('click', () => csvInput.click());
 $('btn-checks').addEventListener('click', () => view.clearSelection());
 $('btn-undo').addEventListener('click', () => store.undo());
