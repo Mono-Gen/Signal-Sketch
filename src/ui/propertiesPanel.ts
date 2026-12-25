@@ -4,6 +4,8 @@ import type { Diagnostic } from '../model/diagnostics';
 import { MIN_DISTRIBUTE_COUNT, planAlign, planDistribute } from '../model/align';
 import type { AlignMode, DistributeAxis } from '../model/align';
 import { nodesInFrame, updateFrame } from '../model/frames';
+import { MAX_INFO_LENGTH } from '../model/info';
+import { MAX_CONNECTOR_LENGTH } from '../model/portMarker';
 import { clearPortPlacements, lostEdgeIds, lostEdgeIdsForCount, setPageSize, setPortGroups, updateNode } from '../model/actions';
 import type { Action, ActionResult } from '../model/actions';
 import { uniqueId } from '../model/ids';
@@ -517,10 +519,16 @@ export class PropertiesPanel {
         },
       },
     });
+    const info = el('textarea', {
+      attrs: { rows: '3', maxlength: String(MAX_INFO_LENGTH), 'data-prop': 'info', placeholder: 'IP: 192.168.1.10' },
+      on: { change: (ev) => this.ctx.apply(updateNode(this.ctx.pageId, node.id, { note: (ev.target as HTMLTextAreaElement).value })) },
+    });
+    info.value = node.note ?? '';
     return el('div', { className: 'section' }, [
       field(t('props.name'), name),
       field(t('props.model'), model),
       field(t('props.count'), count),
+      field(t('props.info'), info),
       ...(node.count && node.count > 1 ? [el('p', { className: 'hint', text: t('props.unitPortsHint') })] : []),
       this.sizeFields(node),
       this.imageSection([node.id], true),
@@ -656,6 +664,7 @@ export class PropertiesPanel {
     const commit = (next: PortGroup[]) => {
       next = next.map((group) => {
         const copy = { ...group };
+        if (!copy.connector) delete copy.connector;
         return copy;
       });
       const lost = ids.flatMap((id) => lostEdgeIds(this.ctx.getDoc(), this.ctx.pageId, id, next));
@@ -687,6 +696,10 @@ export class PropertiesPanel {
           el('input', { attrs: { type: 'text', value: g.labelPrefix, 'data-prop': 'port-prefix' }, on: { change: (ev) => edit({ labelPrefix: (ev.target as HTMLInputElement).value }) } }),
         ),
         field(t('props.startNumber'), el('input', { attrs: { type: 'number', min: '0', max: '9999', step: '1', value: String(g.startNumber ?? 1), 'data-prop': 'port-start' }, on: { change: (ev) => edit({ startNumber: Number((ev.target as HTMLInputElement).value) }) } })),
+        field(
+          t('props.connector'),
+          el('input', { attrs: { type: 'text', value: g.connector ?? '', maxlength: String(MAX_CONNECTOR_LENGTH), 'data-prop': 'port-connector', placeholder: 'RJ45(STP)' }, on: { change: (ev) => edit({ connector: (ev.target as HTMLInputElement).value.trim() }) } }),
+        ),
         el('button', {
           className: 'danger',
           text: t('props.removeGroup'),

@@ -1,6 +1,7 @@
 import { layoutPorts } from './portLayout';
-import { ceilToGrid } from './grid';
-import { BOTTOM_LABEL_ROW, SIDE_LABEL_EXTRA, TOP_LABEL_SHIFT } from './portMarker';
+import { infoHeight, infoLines } from './info';
+import { footerHeight, infoBottomGap } from './nodeSize';
+import { SIDE_LABEL_EXTRA, TOP_LABEL_SHIFT } from './portMarker';
 import type { PortPlacement } from './portLayout';
 import { expandPortGroups, expandUnits, resolvePortGroups } from './ports';
 import type { Port } from './ports';
@@ -44,9 +45,17 @@ export function headerShift(doc: DiagramDocument, node: DiagramNode): number {
 /** 左右の辺のポートの開始位置を、番号を出すときに下げる量(アイコン・名前のずれ分も含む) */
 /** 番号を出すとき、下辺にポートがあれば、左右の辺の下端を上げる量(下辺の番号の行を避ける) */
 export function portFooterExtra(doc: DiagramDocument, node: DiagramNode): number {
-  if (!node.showPortLabels) return 0;
-  const onBottom = getNodePorts(doc, node).some((p) => (node.portPlacements?.[p.id]?.side ?? p.side) === 'bottom');
-  return onBottom ? ceilToGrid(BOTTOM_LABEL_ROW, doc.grid.size) : 0;
+  return footerHeight(infoLines(node.note).length, hasBottomPorts(doc, node), node.showPortLabels === true, doc.grid.size);
+}
+
+const hasBottomPorts = (doc: DiagramDocument, node: DiagramNode): boolean => getNodePorts(doc, node).some((p) => (node.portPlacements?.[p.id]?.side ?? p.side) === 'bottom');
+
+/** 情報欄の帯(機器内の相対座標)。情報がなければ undefined */
+export function infoBand(doc: DiagramDocument, node: DiagramNode): { lines: string[]; x: number; y: number; w: number; h: number } | undefined {
+  const lines = infoLines(node.note);
+  if (lines.length === 0) return undefined;
+  const h = infoHeight(lines.length);
+  return { lines, x: 4, y: node.h - h - infoBottomGap(hasBottomPorts(doc, node), node.showPortLabels === true), w: node.w - 8, h };
 }
 
 export function portHeaderExtra(doc: DiagramDocument, node: DiagramNode): number {

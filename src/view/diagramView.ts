@@ -1,7 +1,8 @@
 import { frameTouchesRect, isCrossingDrag, polylineTouchesRect, rectsTouch, type Rect } from './crossingSelect';
 import { Cell, CellState, ConnectionHandler, EventObject, GeometryChange, Graph, InternalEvent, Point, PopupMenuHandler, RubberBandHandler, SelectionCellsHandler, TooltipHandler, VertexHandler, getDefaultPlugins } from '@maxgraph/core';
 import { t } from '../i18n';
-import { findPortByRef, getNodePorts, headerShift, layoutNodePorts } from '../model/query';
+import { smallTextWidth } from '../model/nodeSize';
+import { findPortByRef, getNodePorts, headerShift, infoBand, layoutNodePorts } from '../model/query';
 import { PORT_LABEL_SIZE } from '../model/portMarker';
 import { connectionIssues } from '../model/diagnostics';
 import type { BulkPlan } from '../model/bulkConnect';
@@ -714,6 +715,17 @@ export class DiagramView {
         icon.setConnectable(false);
       }
 
+      const band = infoBand(doc, n);
+      if (band) {
+        const info = g.insertVertex({
+          parent: nodeCell, value: band.lines.map(escapeHtml).join('<br>'), position: [band.x, band.y], size: [band.w, band.h],
+          style: { fillColor: th.nodeText, strokeColor: 'none', fontColor: th.nodeFill, fontSize: PORT_LABEL_SIZE, align: 'center', verticalAlign: 'middle', spacing: 0, pointerEvents: false },
+        });
+        info.setConnectable(false);
+        this.portDecorations.add(info);
+        decorations.push(info);
+      }
+
       const ports = getNodePorts(doc, n);
       const placements = layoutNodePorts(doc, n);
       for (const pl of placements) {
@@ -745,6 +757,20 @@ export class DiagramView {
           label.setConnectable(false);
           this.portDecorations.add(label);
           decorations.push(label);
+        }
+        if (pk.connector) {
+          const c = pk.connector;
+          const width = Math.ceil(smallTextWidth(c.text)) + 4;
+          // 縦書きは、横長の箱を中心で回す
+          const cx = c.vertical ? c.x : c.align === 'left' ? c.x + width / 2 : c.x - width / 2;
+          const cy = c.vertical ? (c.align === 'left' ? c.y - width / 2 : c.y + width / 2) : c.y;
+          const text = g.insertVertex({
+            parent: nodeCell, value: escapeHtml(c.text), position: [cx - width / 2, cy - PORT_LABEL_SIZE / 2], size: [width, PORT_LABEL_SIZE],
+            style: { fillColor: 'none', strokeColor: 'none', fontColor: th.nodeText, fontSize: PORT_LABEL_SIZE, align: c.vertical ? 'center' : c.align, verticalAlign: 'middle', spacing: 0, rotation: c.vertical ? -90 : 0, pointerEvents: false },
+          });
+          text.setConnectable(false);
+          this.portDecorations.add(text);
+          decorations.push(text);
         }
         // 空きは白抜き、接続済みは信号色で塗りつぶす(設計書 5.3)
         const cell = g.insertVertex({

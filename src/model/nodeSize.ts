@@ -1,6 +1,7 @@
 import { ceilToGrid } from './grid';
 import { HEADER_HEIGHT } from './portLayout';
 import { BOTTOM_LABEL_ROW, SIDE_LABEL_EXTRA, TOP_LABEL_SHIFT } from './portMarker';
+import { infoHeight } from './info';
 import { portLabel } from './ports';
 import type { PortGroup, Side } from './types';
 
@@ -13,7 +14,22 @@ export function estimateTextWidth(text: string): number {
   return width;
 }
 
+/** 図の中の小さい文字(8px)の、おおよその幅 */
+export const smallTextWidth = (text: string): number => estimateTextWidth(text) * 0.65;
+
+/** 機器の下側にあける高さ(情報欄の帯と、下辺のポート・番号を避ける分)。左右のポートはこれより上に置く */
+export function footerHeight(infoRows: number, hasBottomPorts: boolean, portLabels: boolean, grid: number): number {
+  const bottom = hasBottomPorts ? (portLabels ? BOTTOM_LABEL_ROW : 0) : 0;
+  if (infoRows === 0) return bottom > 0 ? ceilToGrid(bottom, grid) : 0;
+  return ceilToGrid(infoHeight(infoRows) + infoBottomGap(hasBottomPorts, portLabels), grid);
+}
+
+/** 情報欄の帯と、機器の下端との間隔 */
+export const infoBottomGap = (hasBottomPorts: boolean, portLabels: boolean): number => (!hasBottomPorts ? 3 : portLabels ? BOTTOM_LABEL_ROW : 8);
+
 export interface SizeInput {
+  /** 情報欄の行 */
+  info?: readonly string[];
   groups: readonly PortGroup[];
   label: string;
   model: string;
@@ -41,8 +57,6 @@ const TITLE_BOTTOM = 6 + 14;
 /** 型番の行の高さ */
 const MODEL_LINE = 14;
 
-/** ポート名の文字(8px)は estimateTextWidth が想定する大きさより小さいので、その比で縮める */
-const PORT_LABEL_SCALE = 0.65;
 /** 左右のポート名の外側(マークと余白)と、左右の名前の間にあける幅 */
 const PORT_LABEL_MARGIN = 12;
 const PORT_LABEL_GAP = 16;
@@ -52,7 +66,7 @@ function widestPortLabel(groups: readonly PortGroup[], side: Side): number {
   let widest = 0;
   for (const g of groups) {
     if (g.side !== side) continue;
-    for (let n = 1; n <= g.count; n++) widest = Math.max(widest, estimateTextWidth(portLabel(g, n)) * PORT_LABEL_SCALE);
+    for (let n = 1; n <= g.count; n++) widest = Math.max(widest, smallTextWidth(portLabel(g, n)));
   }
   return widest;
 }
@@ -81,7 +95,8 @@ export function autoNodeSize(input: SizeInput): { w: number; h: number } {
   const hasTopPorts = groups.some((g) => g.side === 'top' && g.count > 0);
   const headerExtra = input.portLabels ? SIDE_LABEL_EXTRA + (hasTopPorts ? TOP_LABEL_SHIFT : 0) : 0;
   const hasBottomPorts = groups.some((g) => g.side === 'bottom' && g.count > 0);
-  const footerExtra = input.portLabels && hasBottomPorts ? ceilToGrid(BOTTOM_LABEL_ROW, grid) : 0; // 下辺の番号の行を避ける
+  const info = input.info ?? [];
+  const footerExtra = footerHeight(info.length, hasBottomPorts, input.portLabels === true, grid);
   const neededH = vertical > 0 ? ceilToGrid(ceilToGrid(HEADER_HEIGHT + headerExtra, grid) + (vertical - 1) * grid + grid + footerExtra, grid) : 0;
   // 上下の辺: 両端1グリッドずつの余白 + 間隔 x (枠数-1)
   const neededPortW = horizontal > 0 ? (horizontal + 1) * grid : 0;
@@ -102,8 +117,12 @@ export function autoNodeSize(input: SizeInput): { w: number; h: number } {
     if (names > 0) neededSideLabelsW = ceilToGrid(names + 2 * PORT_LABEL_MARGIN + PORT_LABEL_GAP, grid);
   }
 
+  // 情報欄: 名前・アイコンの下に帯が入る高さと、いちばん長い行が入る幅
+  const neededInfoH = info.length > 0 ? ceilToGrid((hasTopPorts && input.portLabels ? TOP_LABEL_SHIFT : 0) + Math.max(ICON_BLOCK, TITLE_BOTTOM + (model.trim() !== '' ? MODEL_LINE : 0)) + footerExtra, grid) : 0;
+  const neededInfoW = info.length > 0 ? ceilToGrid(Math.max(...info.map(smallTextWidth)) + 16, grid) : 0;
+
   return {
-    w: Math.max(ceilToGrid(MIN_NODE_WIDTH, grid), neededTextW, neededPortW, neededSideLabelsW),
-    h: Math.max(ceilToGrid(MIN_NODE_HEIGHT, grid), neededH, neededLabelsH),
+    w: Math.max(ceilToGrid(MIN_NODE_WIDTH, grid), neededTextW, neededPortW, neededSideLabelsW, neededInfoW),
+    h: Math.max(ceilToGrid(MIN_NODE_HEIGHT, grid), neededH, neededLabelsH, neededInfoH),
   };
 }

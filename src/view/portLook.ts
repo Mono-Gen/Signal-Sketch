@@ -1,6 +1,6 @@
 import { planConnectionColors } from '../model/diagnostics';
 import { linksOnPage } from '../model/links';
-import { markerSpec, MULTI_OUTLINE_GAP, portLabelPosition, portLabelText } from '../model/portMarker';
+import { markerSpec, MULTI_OUTLINE_GAP, portLabelPosition, PORT_LABEL_SIZE, portLabelText } from '../model/portMarker';
 import type { CompassDirection } from '../model/portMarker';
 import type { PortPlacement } from '../model/portLayout';
 import type { Port } from '../model/ports';
@@ -63,6 +63,8 @@ export interface PortLook {
   outline?: { size: number; stroke: string };
   /** 番号。位置は文字の基準点 */
   label?: { text: string; x: number; y: number; align: 'left' | 'right' | 'center' };
+  /** コネクタ表記(線があるときだけ)。機器の外側、線のわきに置く。vertical は下から上へ読む向き */
+  connector?: { text: string; x: number; y: number; align: 'left' | 'right'; vertical: boolean };
 }
 
 export function portLook(ctx: LookContext, node: DiagramNode, placement: PortPlacement, port: Port): PortLook {
@@ -85,6 +87,17 @@ export function portLook(ctx: LookContext, node: DiagramNode, placement: PortPla
   if (node.showPortLabels) {
     const pos = portLabelPosition(side, cx, cy, ctx.markerSize);
     look.label = { text: portLabelText(port, side), x: pos.x, y: pos.y, align: pos.align };
+  }
+  if (port.connector && connected) {
+    const gap = ctx.markerSize / 2 + 3;
+    const beside = PORT_LABEL_SIZE / 2 + 1;
+    const at = {
+      left: { x: cx - gap, y: cy - beside, align: 'right' as const, vertical: false },
+      right: { x: cx + gap, y: cy - beside, align: 'left' as const, vertical: false },
+      top: { x: cx - beside, y: cy - gap, align: 'left' as const, vertical: true },
+      bottom: { x: cx - beside, y: cy + gap, align: 'right' as const, vertical: true },
+    }[side];
+    look.connector = { text: port.connector, ...at };
   }
   return look;
 }

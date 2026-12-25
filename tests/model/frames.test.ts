@@ -6,7 +6,7 @@ import { validateDocument } from '../../src/model/validate';
 import { createSampleDocument } from '../fixtures/sampleDocument';
 
 const P = 'page-1';
-const H = { name: 'n', model: 'm', quantity: 'q', kind: 'k', ports: 'p', place: 'l' };
+const H = { name: 'n', model: 'm', quantity: 'q', kind: 'k', ports: 'p', place: 'l', info: 'i' };
 const fresh = () => createSampleDocument();
 const node = (doc: ReturnType<typeof fresh>, id: string) => doc.pages[0].nodes.find((n) => n.id === id)!;
 const frame = (doc: ReturnType<typeof fresh>, id: string) => doc.pages[0].groups.find((g) => g.id === id)!;

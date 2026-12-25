@@ -16,6 +16,8 @@ export interface Port {
   unit: number;
   /** 複数の線を接続できるポートか */
   multi: boolean;
+  /** コネクタの表記 */
+  connector?: string;
 }
 
 /**
@@ -104,6 +106,7 @@ export function expandPortGroups(groups: readonly PortGroup[]): Port[] {
         side: g.side,
         unit: 1,
         multi: g.multi === true,
+        ...(g.connector?.trim() ? { connector: g.connector.trim() } : {}),
       });
     }
   }

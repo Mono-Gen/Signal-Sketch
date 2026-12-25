@@ -230,7 +230,7 @@ describe('importDevices: スイッチのポート数', () => {
 });
 
 describe('機器一覧CSV: 書き出し → 読み込みの往復と、見本', () => {
-  const headers = { name: '名称', model: '型番', quantity: '台数', kind: '種類', ports: 'ポート数', place: '場所' };
+  const headers = { name: '名称', model: '型番', quantity: '台数', kind: '種類', ports: 'ポート数', place: '場所', info: '情報' };
 
   it('見本のCSV(docs/sample_devices.csv)は、警告なく読み込めて、機器と枠になる', () => {
     const parsed = parseDeviceCsv(sampleCsv);

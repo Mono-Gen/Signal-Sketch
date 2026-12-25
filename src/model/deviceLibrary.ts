@@ -50,6 +50,7 @@ function copyGroup(g: PortGroup): PortGroup {
     labelPrefix: g.labelPrefix,
     ...(g.startNumber !== undefined ? { startNumber: g.startNumber } : {}),
     ...(g.multi !== undefined ? { multi: g.multi } : {}),
+    ...(g.connector ? { connector: g.connector } : {}),
   };
 }
 

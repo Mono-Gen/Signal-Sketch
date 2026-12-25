@@ -1,5 +1,7 @@
 import { DEFAULT_SIGNAL_TYPES } from './defaults';
 import { linksOnPage, usedRefs } from './links';
+import { infoLines, MAX_INFO_LENGTH } from './info';
+import { MAX_CONNECTOR_LENGTH } from './portMarker';
 import { snap } from './grid';
 import { uniqueId } from './ids';
 import { autoNodeSize, DEFAULT_NODE_HEIGHT } from './nodeSize';
@@ -311,7 +313,7 @@ function ensureSignalTypes(doc: DiagramDocument, groups: readonly PortGroup[]): 
 export function updateNode(
   pageId: string,
   nodeId: string,
-  patch: { label?: string; model?: string; count?: number | undefined; showPortLabels?: boolean },
+  patch: { label?: string; model?: string; count?: number | undefined; showPortLabels?: boolean; note?: string },
   options: { removeOrphanEdges?: boolean } = {},
 ): Action {
   return (doc) => {
@@ -341,6 +343,12 @@ export function updateNode(
     }
     if (patch.label !== undefined) node.label = patch.label;
     if (patch.model !== undefined) node.model = patch.model;
+    if (patch.note !== undefined) {
+      const note = patch.note.replace(/\r\n?/g, '\n').trim().slice(0, MAX_INFO_LENGTH);
+      if (note) node.note = note;
+      else delete node.note;
+      growToFit(node, doc); // 情報欄が入る大きさまで広げる
+    }
     if ('count' in patch) {
       if (patch.count === undefined) delete node.count;
       else node.count = patch.count;
@@ -446,6 +454,7 @@ export function validGroups(doc: DiagramDocument, groups: readonly PortGroup[]):
       SIDES.includes(g.side) &&
       DIRECTIONS.includes(g.direction) &&
       typeof g.labelPrefix === 'string' &&
+      (g.connector === undefined || (typeof g.connector === 'string' && g.connector.length <= MAX_CONNECTOR_LENGTH)) &&
       (g.multi === undefined || typeof g.multi === 'boolean'),
   );
 }
@@ -454,7 +463,7 @@ export function validGroups(doc: DiagramDocument, groups: readonly PortGroup[]):
 /** ポート・名称・型番が収まる、機器の最小の大きさ(グリッドの倍数) */
 export function minNodeSize(node: DiagramNode, doc: DiagramDocument): { w: number; h: number } {
   const groups = node.portGroupsOverride ?? getTemplate(doc, node.templateId)?.portGroups ?? [];
-  return autoNodeSize({ groups, label: node.label, model: node.model, grid: doc.grid.size, units: node.count, portLabels: node.showPortLabels === true });
+  return autoNodeSize({ groups, label: node.label, model: node.model, grid: doc.grid.size, units: node.count, portLabels: node.showPortLabels === true, info: infoLines(node.note) });
 }
 
 function growToFit(node: DiagramNode, doc: DiagramDocument): void {

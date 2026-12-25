@@ -2,6 +2,7 @@ import { addNodeFromTemplate, setPortGroups, updateNode } from './actions';
 import type { Action, ActionResult } from './actions';
 import { ceilToGrid } from './grid';
 import { uniqueId } from './ids';
+import { infoLines } from './info';
 import { autoNodeSize, DEFAULT_NODE_HEIGHT, estimateTextWidth } from './nodeSize';
 import { getPage } from './query';
 import { switchPortGroups, VARIABLE_PORT_PRESET_ID } from './presets';
@@ -17,6 +18,8 @@ export interface ImportRow {
   presetId: string;
   /** 場所。同じ場所の機器を、同じ名称の枠にまとめる。空なら枠なし */
   place: string;
+  /** 情報欄 */
+  info?: string;
   /** スイッチのLANポート数(指定があるときだけ。ほかの種類では使わない) */
   ports?: number;
 }
@@ -72,7 +75,7 @@ export function importDevices(pageId: string, rows: readonly ImportRow[], option
     for (const row of rows) {
       const tpl = options.templateFor(row.presetId);
       const groups = effectiveGroups(row, tpl);
-      const size = autoNodeSize({ groups, label: row.name, model: row.model, grid: g, units: row.quantity > 1 ? row.quantity : undefined });
+      const size = autoNodeSize({ groups, label: row.name, model: row.model, grid: g, units: row.quantity > 1 ? row.quantity : undefined, info: infoLines(row.info) });
       const list = buckets.get(row.place) ?? [];
       list.push({ row, tpl, groups, w: size.w, h: Math.max(size.h, DEFAULT_NODE_HEIGHT), x: 0, y: 0 });
       buckets.set(row.place, list);
@@ -153,7 +156,8 @@ export function importDevices(pageId: string, rows: readonly ImportRow[], option
     for (const p of placed) {
       const r = addNodeFromTemplate(pageId, p.tpl, p.row.name, { x: p.x, y: p.y })(doc);
       if (!r.ok || !r.created) return r;
-      const patch: { model?: string; count?: number } = {};
+      const patch: { model?: string; count?: number; note?: string } = {};
+      if (p.row.info) patch.note = p.row.info;
       if (p.row.model !== '') patch.model = p.row.model;
       if (p.row.quantity > 1) patch.count = p.row.quantity;
       if (Object.keys(patch).length > 0) {

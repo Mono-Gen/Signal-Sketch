@@ -1,5 +1,6 @@
 import { imageBox, isImageDataUri } from '../model/images';
-import { getNodePorts, headerShift, layoutNodePorts } from '../model/query';
+import { INFO_LINE_HEIGHT } from '../model/info';
+import { getNodePorts, headerShift, infoBand, layoutNodePorts } from '../model/query';
 import { estimateTextWidth } from '../model/nodeSize';
 import { PORT_LABEL_SIZE } from '../model/portMarker';
 import type { CompassDirection } from '../model/portMarker';
@@ -152,6 +153,14 @@ function nodeSvg(doc: DiagramDocument, n: DiagramNode, index: number, look: Look
     '</g>',
   ];
 
+  const band = infoBand(doc, n);
+  if (band) {
+    parts.push(`<rect x="${num(n.x + band.x)}" y="${num(n.y + band.y)}" width="${num(band.w)}" height="${num(band.h)}" fill="${th.nodeText}"/>`);
+    band.lines.forEach((line, i) => {
+      parts.push(`<text x="${num(n.x + band.x + band.w / 2)}" y="${num(n.y + band.y + 2 + INFO_LINE_HEIGHT * (i + 0.5))}" text-anchor="middle" dominant-baseline="central" font-size="${PORT_LABEL_SIZE}" fill="${th.nodeFill}">${esc(line)}</text>`);
+    });
+  }
+
   // 見た目の決定は画面と共有(view/portLook)。座標は機器内の相対座標なので、機器の位置を足して絶対座標にする
   const ports = getNodePorts(doc, n);
   for (const pl of layoutNodePorts(doc, n)) {
@@ -165,6 +174,13 @@ function nodeSvg(doc: DiagramDocument, n: DiagramNode, index: number, look: Look
     if (pk.label) {
       const anchor = pk.label.align === 'left' ? 'start' : pk.label.align === 'right' ? 'end' : 'middle';
       parts.push(`<text x="${num(n.x + pk.label.x)}" y="${num(n.y + pk.label.y)}" text-anchor="${anchor}" dominant-baseline="central" font-size="${PORT_LABEL_SIZE}" fill="${th.nodeText}" pointer-events="none">${esc(pk.label.text)}</text>`);
+    }
+    if (pk.connector) {
+      const c = pk.connector;
+      const x = num(n.x + c.x);
+      const y = num(n.y + c.y);
+      const turn = c.vertical ? ` transform="rotate(-90 ${x} ${y})"` : '';
+      parts.push(`<text x="${x}" y="${y}" text-anchor="${c.align === 'left' ? 'start' : 'end'}" dominant-baseline="central" font-size="${PORT_LABEL_SIZE}" fill="${th.nodeText}"${turn}>${esc(c.text)}</text>`);
     }
     parts.push(
       `<polygon points="${markerPoints(marker.shape, marker.direction, n.x + marker.cx, n.y + marker.cy, marker.size)}" fill="${pk.fill}" stroke="${pk.stroke}" stroke-width="1.4" stroke-linejoin="round"/>`,

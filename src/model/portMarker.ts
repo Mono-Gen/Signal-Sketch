@@ -24,6 +24,8 @@ export function markerSpec(direction: Direction, side: Side): MarkerSpec {
 // 画面とSVGで同じ余白と文字サイズにする。
 export const MULTI_OUTLINE_GAP = 2;
 export const PORT_LABEL_SIZE = 8;
+/** コネクタ表記の長さの上限 */
+export const MAX_CONNECTOR_LENGTH = 30;
 /** 上辺のポートの番号を出すとき、機器の名前とアイコンを下へずらす量(px)。番号が名前に重ならないようにする */
 export const TOP_LABEL_SHIFT = 10;
 /** 番号を出すとき、左右の辺のポートの開始位置を、ヘッダからさらに下げる量(1グリッド分。アイコンと番号が重ならないように) */

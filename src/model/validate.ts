@@ -110,6 +110,7 @@ function checkFields(doc: Record<string, unknown>): string[] {
       oneOf(w, 'side', g.side, SIDE_VALUES);
       num(w, 'count', g.count);
       str(w, 'labelPrefix', g.labelPrefix);
+      str(w, 'connector', g.connector, true);
     });
 
   const assetsProblem = assetsIssue(doc.assets);

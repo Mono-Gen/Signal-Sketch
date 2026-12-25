@@ -1,6 +1,6 @@
 import { connectionLook } from './diagnostics';
 import { linksOnPage } from './links';
-import { estimateTextWidth } from './nodeSize';
+import { smallTextWidth } from './nodeSize';
 import { PORT_LABEL_SIZE } from './portMarker';
 import { findPortByRef, layoutNodePorts } from './query';
 import type { DiagramDocument, LinkEnd, PortRef, Side } from './types';
@@ -12,7 +12,6 @@ export const TAG_HEIGHT = PORT_LABEL_SIZE + 2;
 const STUB = 14;
 /** 札を重ねずにずらす間隔 */
 const STEP = TAG_HEIGHT + 1;
-const TEXT_SCALE = 0.65;
 
 export interface LinkTag {
   linkId: string;
@@ -46,7 +45,7 @@ export function layoutLinkTags(doc: DiagramDocument, pageId: string): LinkTag[] 
     const arrow = port.direction === 'in' ? '◁' : port.direction === 'out' ? '▷' : '◇';
     const unit = (farNode.count ?? 1) > 1 ? `(#${farPort.unit})` : '';
     const text = `${arrow} ${farPage.name} / ${farNode.label} ${farPort.label}${unit}`;
-    const w = Math.ceil(estimateTextWidth(text) * TEXT_SCALE) + 8;
+    const w = Math.ceil(smallTextWidth(text)) + 8;
 
     const x = node.x + pl.x;
     const y = node.y + pl.y;
@@ -56,12 +55,14 @@ export function layoutLinkTags(doc: DiagramDocument, pageId: string): LinkTag[] 
     const index = counter.get(key) ?? 0;
     counter.set(key, index + 1);
 
+    // コネクタ表記があるときは、その先に札を置く
+    const stubLength = port.connector ? Math.max(STUB, Math.ceil(smallTextWidth(port.connector)) + 10) : STUB;
     let bx: number;
     let by: number;
-    if (pl.side === 'left') [bx, by] = [x - STUB - w, y - TAG_HEIGHT / 2 + index * STEP];
-    else if (pl.side === 'right') [bx, by] = [x + STUB, y - TAG_HEIGHT / 2 + index * STEP];
-    else if (pl.side === 'top') [bx, by] = [x - w / 2, y - STUB - TAG_HEIGHT - index * STEP];
-    else [bx, by] = [x - w / 2, y + STUB + index * STEP];
+    if (pl.side === 'left') [bx, by] = [x - stubLength - w, y - TAG_HEIGHT / 2 + index * STEP];
+    else if (pl.side === 'right') [bx, by] = [x + stubLength, y - TAG_HEIGHT / 2 + index * STEP];
+    else if (pl.side === 'top') [bx, by] = [x - w / 2, y - stubLength - TAG_HEIGHT - index * STEP];
+    else [bx, by] = [x - w / 2, y + stubLength + index * STEP];
     // ページの外へは出さない(外だと、画面でも画像でも欠ける)
     bx = Math.max(0, Math.min(bx, page.size.w - w));
     by = Math.max(0, Math.min(by, page.size.h - TAG_HEIGHT));

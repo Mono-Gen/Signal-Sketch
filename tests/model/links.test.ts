@@ -92,7 +92,7 @@ describe('ページをまたぐ接続', () => {
     saved.links[0].to.nodeId = 'nothing';
     expect(validateDocument(saved).ok).toBe(false);
     expect(diagnose(store.doc)).toEqual([]);
-    const headers = { number: 'No', fromDevice: 'a', fromPlace: 'b', fromPort: 'c', toDevice: 'd', toPlace: 'e', toPort: 'f', signal: 'g' };
+    const headers = { number: 'No', fromDevice: 'a', fromPlace: 'b', fromPort: 'c', toDevice: 'd', toPlace: 'e', toPort: 'f', signal: 'g', fromConnector: 'fc', toConnector: 'tc' };
     const lines = buildCableCsv(store.doc, headers, String).trim().split(/\r?\n/);
     expect(lines).toHaveLength(2);
     expect(lines[1]).toContain('Page 2');

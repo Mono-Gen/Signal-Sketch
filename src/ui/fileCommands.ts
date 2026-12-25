@@ -66,6 +66,7 @@ export function createFileCommands(deps: FileCommandsDeps): FileCommands {
       kind: t('csv.kind'),
       ports: t('csv.ports'),
       place: t('csv.place'),
+      info: t('csv.info'),
     });
     try {
       const outcome = await saveTextFile(CSV_BOM + csv, 'devices.csv', CSV_FORMAT);
@@ -92,6 +93,8 @@ export function createFileCommands(deps: FileCommandsDeps): FileCommands {
         toPlace: t('cable.toPlace'),
         toPort: t('cable.toPort'),
         signal: t('cable.signal'),
+        fromConnector: t('cable.fromConnector'),
+        toConnector: t('cable.toConnector'),
       },
       (unit) => t('tooltip.unit', { unit }),
     );

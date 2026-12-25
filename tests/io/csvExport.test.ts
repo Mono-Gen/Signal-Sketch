@@ -5,7 +5,7 @@ import { createEmptyDocument } from '../../src/model/defaults';
 import { PRESETS, presetToTemplate } from '../../src/model/presets';
 import { createSampleDocument } from '../fixtures/sampleDocument';
 
-const H = { name: '名称', model: '型番', quantity: '台数', kind: '種類', ports: 'ポート数', place: '場所' };
+const H = { name: '名称', model: '型番', quantity: '台数', kind: '種類', ports: 'ポート数', place: '場所', info: '情報' };
 const cam = presetToTemplate(PRESETS.find((p) => p.id === 'camera')!, 'カメラ');
 
 describe('csvCell', () => {

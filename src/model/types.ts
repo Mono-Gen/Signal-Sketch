@@ -34,6 +34,8 @@ export interface PortGroup {
   side: Side;
   count: number;
   labelPrefix: string;
+  /** 線の端に出すコネクタの表記(「RJ45(STP)」など)。省略は表示しない */
+  connector?: string;
   startNumber?: number;
   /** 1つのポートに複数の線を接続できる(ハイインピーダンスのスピーカーの並列など)。省略は1本まで */
   multi?: boolean;

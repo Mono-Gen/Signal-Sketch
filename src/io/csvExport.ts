@@ -11,6 +11,7 @@ export interface DeviceCsvHeaders {
   kind: string;
   ports: string;
   place: string;
+  info: string;
 }
 
 /** Excelが UTF-8 と判定して文字化けしないための先頭マーク */
@@ -32,20 +33,22 @@ export function csvCell(value: string): string {
  * 台数を合計する(台数表記が無い機器は1台)。並びは図に最初に現れた順。ポート数は1台あたり。
  */
 export function buildDeviceCsv(doc: DiagramDocument, headers: DeviceCsvHeaders): string {
-  const rows = new Map<string, { name: string; model: string; kind: string; place: string; quantity: number; ports: number }>();
+  const rows = new Map<string, { name: string; model: string; kind: string; place: string; quantity: number; ports: number; info: string }>();
+  // 情報欄の列は、書いた機器があるときだけ出す
+  const withInfo = doc.pages.some((p) => p.nodes.some((n) => n.note));
   for (const page of doc.pages) {
     for (const n of page.nodes) {
       const kind = getTemplate(doc, n.templateId)?.name ?? '';
       const place = frameOfNode(page, n)?.label ?? '';
-      const key = JSON.stringify([n.label, n.model, kind, place]);
+      const key = JSON.stringify([n.label, n.model, kind, place, n.note ?? '']);
       const row = rows.get(key);
       const qty = n.count ?? 1;
       if (row) row.quantity += qty;
-      else rows.set(key, { name: n.label, model: n.model, kind, place, quantity: qty, ports: getNodePorts(doc, n).filter((p) => p.unit === 1).length });
+      else rows.set(key, { name: n.label, model: n.model, kind, place, quantity: qty, ports: getNodePorts(doc, n).filter((p) => p.unit === 1).length, info: n.note ?? '' });
     }
   }
-  const lines = [[headers.name, headers.model, headers.quantity, headers.kind, headers.ports, headers.place]];
-  for (const r of rows.values()) lines.push([r.name, r.model, String(r.quantity), r.kind, String(r.ports), r.place]);
+  const lines = [[headers.name, headers.model, headers.quantity, headers.kind, headers.ports, headers.place, ...(withInfo ? [headers.info] : [])]];
+  for (const r of rows.values()) lines.push([r.name, r.model, String(r.quantity), r.kind, String(r.ports), r.place, ...(withInfo ? [r.info] : [])]);
   return toCsv(lines);
 }
 
@@ -60,6 +63,8 @@ export interface CableCsvHeaders {
   toPlace: string;
   toPort: string;
   signal: string;
+  fromConnector: string;
+  toConnector: string;
 }
 
 /**
@@ -69,7 +74,7 @@ export interface CableCsvHeaders {
  * unitLabel は、台数が複数の機器のポート名に「何台目か」を添える。
  */
 export function buildCableCsv(doc: DiagramDocument, headers: CableCsvHeaders, unitLabel: (unit: number) => string): string {
-  const rows: { order: number[]; cells: string[] }[] = [];
+  const rows: { order: number[]; cells: string[]; connectors: string[] }[] = [];
   // ページごとの機器の並びと、表に出す名前
   const pages = doc.pages.map((page) => {
     const nodes = [...page.nodes].sort((a, b) => a.y - b.y || a.x - b.x);
@@ -110,6 +115,7 @@ export function buildCableCsv(doc: DiagramDocument, headers: CableCsvHeaders, un
     if (from.port.direction === 'in' || (to.port.direction === 'out' && from.port.direction !== 'out')) [from, to] = [to, from];
     rows.push({
       order: [pages.indexOf(from.at), from.at.nodes.indexOf(from.node), from.index, pages.indexOf(to.at), to.at.nodes.indexOf(to.node), to.index],
+      connectors: [from.port.connector ?? '', to.port.connector ?? ''],
       cells: [
         from.at.names.get(from.node.id)!,
         place(from.at, from.node),
@@ -130,5 +136,10 @@ export function buildCableCsv(doc: DiagramDocument, headers: CableCsvHeaders, un
   }
   rows.sort((a, b) => a.order.reduce((r, v, i) => r || v - b.order[i], 0));
   const head = [headers.number, headers.fromDevice, headers.fromPlace, headers.fromPort, headers.toDevice, headers.toPlace, headers.toPort, headers.signal];
+  // コネクタの列は、書いた接続があるときだけ末尾に足す
+  if (rows.some((r) => r.connectors.some(Boolean))) {
+    head.push(headers.fromConnector, headers.toConnector);
+    for (const r of rows) r.cells.push(...r.connectors);
+  }
   return toCsv([head, ...rows.map((r, i) => [String(i + 1), ...r.cells])]);
 }

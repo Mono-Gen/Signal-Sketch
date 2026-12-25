@@ -101,6 +101,7 @@ function samePortGroups(a: DeviceTemplate['portGroups'], b: DeviceTemplate['port
       group.side === other.side &&
       group.count === other.count &&
       group.labelPrefix === other.labelPrefix &&
+      (group.connector ?? '') === (other.connector ?? '') &&
       (group.startNumber ?? 1) === (other.startNumber ?? 1) &&
       group.multi === other.multi
     );

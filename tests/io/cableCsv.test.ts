@@ -7,7 +7,7 @@ import { PRESETS, presetToTemplate } from '../../src/model/presets';
 const P = 'page-1';
 const preset = (id: string) => presetToTemplate(PRESETS.find((p) => p.id === id)!, id);
 const ref = (nodeId: string, portId: string) => ({ nodeId, portId });
-const headers = { number: 'No', fromDevice: 'FD', fromPlace: 'FL', fromPort: 'FP', toDevice: 'TD', toPlace: 'TL', toPort: 'TP', signal: 'S' };
+const headers = { number: 'No', fromDevice: 'FD', fromPlace: 'FL', fromPort: 'FP', toDevice: 'TD', toPlace: 'TL', toPort: 'TP', signal: 'S', fromConnector: 'FC', toConnector: 'TC' };
 const build = (doc: ReturnType<typeof createEmptyDocument>) => buildCableCsv(doc, headers, (u) => `#${u}`).trimEnd().split('\r\n');
 const place = (doc: ReturnType<typeof createEmptyDocument>, id: string, label: string, x: number, y: number) =>
   addNodeFromTemplate(P, preset(id), label, { x, y })(doc).created!;
