@@ -832,6 +832,11 @@ export class DiagramView {
     return id ? this.portInfo.get(id) : undefined;
   }
 
+  /** 指定したポートを図の上で強調する(null で消す) */
+  spotlightPort(ref: PortRef | null): void {
+    this.ports.setSpotlight(ref);
+  }
+
   /** ポートの選択を解除する(notify=false なら通知しない) */
   clearPortSelection(notify = true): void {
     this.ports.clearPortSelection(notify);

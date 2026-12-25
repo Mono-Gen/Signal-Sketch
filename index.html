@@ -107,6 +107,12 @@
     .context-menu-item:hover, .context-menu-item:focus-visible { background: var(--control-hover); outline: none; }
     .context-menu-item[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; background: transparent; }
     .context-menu-shortcut { color: var(--muted); font-size: 12px; }
+    .connect-menu { max-width: 360px; grid-auto-rows: max-content; }
+    .connect-menu-title { padding: 4px 10px 6px; font-weight: bold; border-bottom: 1px solid var(--border); }
+    .connect-menu-message { padding: 8px 10px; max-width: 280px; }
+    .connect-menu-row { display: grid; grid-template-columns: 1fr auto; }
+    .connect-menu-toggle { width: auto; }
+    .connect-menu-ports { padding-left: 16px; }
     .context-menu-separator { height: 1px; margin: 4px 2px; background: var(--border); }
     .size-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .button-row { display: flex; flex-wrap: wrap; gap: 6px; }

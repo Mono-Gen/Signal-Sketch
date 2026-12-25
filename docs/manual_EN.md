@@ -79,6 +79,7 @@ Right-click on the diagram to open a menu with the actions available at that spo
 
 - **On a device, frame or line**: Copy, Duplicate, Delete. With two or more devices selected, Align and Space evenly are also shown (Space evenly needs three or more devices). Right-clicking something that is not selected selects just that item first; right-clicking something that is already selected (even among several) keeps the selection.
 - **On an empty spot**: Paste (when something has been copied) and Select all.
+- **On a port**: a list of destinations to connect to (see "Connecting").
 - Close it with Esc, by clicking outside, or by scrolling or resizing the window. From the keyboard, use Up/Down/Home/End to choose an item and Enter to run it.
 - Over the panel, the toolbar and dialogs, the browser's own menu is left as it is.
 
@@ -144,6 +145,7 @@ Select a device and the "Ports" section lists its port **groups**. Each group ha
 <!-- fig:connect -->
 
 - Drag from one port to another. The line is routed automatically at right angles.
+- **Right-click a port** to list where it can connect. Choosing a device connects to its first free port; use **▸** to pick a specific port. While you point at an entry, the destination port is marked with a double ring. The list shows free ports on **other devices** with the same signal and a matching direction.
 - **Only one line can attach to a port** (except ports set to "Multiple").
 - While dragging, the **candidate destinations** (free ports with the same signal type) get a blue ring and the other ports are dimmed. If you start from a port that is already connected, there are no candidates, so every port is dimmed. You can still connect to other signal types or input to input (with a warning).
 - Hovering over a port shows a soft ring in the signal color around it.

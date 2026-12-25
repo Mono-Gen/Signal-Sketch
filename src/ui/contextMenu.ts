@@ -4,6 +4,7 @@ import { planAlign, planDistribute } from '../model/align';
 import type { DocumentStore } from '../state/store';
 import type { DiagramView } from '../view/diagramView';
 import { applyAlignPlan } from './alignCommands';
+import { openConnectMenu } from './connectMenu';
 import { buildMenuItems } from './contextMenuItems';
 import type { MenuCommand, MenuItem } from './contextMenuItems';
 import { el } from './dom';
@@ -185,7 +186,14 @@ export function installContextMenu(deps: ContextMenuDeps): void {
   container.addEventListener('contextmenu', (ev) => {
     if (document.querySelector('dialog[open]')) return; // ダイアログの上では、標準のまま
     ev.preventDefault();
-    if (view.portAt(ev)) { atPress = null; return; }
+    const port = view.portAt(ev);
+    if (port) {
+      // ポートの上では、操作メニューの代わりに接続先の一覧を出す
+      atPress = null;
+      closeContextMenu();
+      openConnectMenu({ view, store, pageId, apply, setStatus }, port, ev.clientX, ev.clientY);
+      return;
+    }
     const target = view.targetAt(ev);
     const pressed = atPress;
     atPress = null;
