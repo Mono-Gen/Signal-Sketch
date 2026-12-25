@@ -833,8 +833,8 @@ export class DiagramView {
   }
 
   /** 指定したポートを図の上で強調する(null で消す) */
-  spotlightPort(ref: PortRef | null): void {
-    this.ports.setSpotlight(ref);
+  spotlightPorts(refs: readonly PortRef[]): void {
+    this.ports.setSpotlight(refs);
   }
 
   /** ポートの選択を解除する(notify=false なら通知しない) */

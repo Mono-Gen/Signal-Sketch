@@ -116,7 +116,7 @@ export class PortInteractions {
   /** マウスを合わせているポート(少し大きく見せる) */
   private hoverPort: PortRef | null = null;
   /** 接続先の一覧で指しているポート(強調する) */
-  private spotlight: PortRef | null = null;
+  private spotlight: readonly PortRef[] = [];
   /** 右ボタンの操作(右クリックのメニューと、右ドラッグの枠選択の区別) */
   private readonly rightButton = new RightButtonGesture();
 
@@ -172,7 +172,7 @@ export class PortInteractions {
 
   /** 図が描き直されるとき: 位置や接続が変わりうるので、選択とホバーは持ち越さない(選択が消えたことは通知する) */
   onRender(): void {
-    this.spotlight = null;
+    this.spotlight = [];
     this.clearPortSelection(true);
     this.hoverPort = null;
   }
@@ -184,8 +184,8 @@ export class PortInteractions {
   }
 
   /** 接続先の一覧で指しているポートを強調する(null で消す) */
-  setSpotlight(ref: PortRef | null): void {
-    this.spotlight = ref;
+  setSpotlight(refs: readonly PortRef[]): void {
+    this.spotlight = refs;
     this.refresh();
   }
 
@@ -230,7 +230,7 @@ export class PortInteractions {
    * つなぎ先の候補は青い輪(それ以外のポートは白で薄く)、ホバーは信号色の淡い輪で示す(色だけに頼らない)。
    */
   refresh(): void {
-    if (this.selection.length === 0 && !this.bulkPreview && !this.candidates && !this.hoverPort && !this.spotlight && !this.overlay) return;
+    if (this.selection.length === 0 && !this.bulkPreview && !this.candidates && !this.hoverPort && this.spotlight.length === 0 && !this.overlay) return;
     const svg = this.ensureOverlay();
     svg.replaceChildren();
     const el = (name: string, attrs: Record<string, string | number>) => {
@@ -252,9 +252,13 @@ export class PortInteractions {
 
   /** 二重の輪で示す(色だけに頼らない) */
   private drawSpotlight(el: (name: string, attrs: Record<string, string | number>) => Element, r: number): void {
-    const pt = this.spotlight ? this.portScreenPoint(this.spotlight) : undefined;
-    if (!pt) return;
-    for (const radius of [r, r * 1.9]) el('circle', { cx: pt.x, cy: pt.y, r: radius, fill: 'none', stroke: this.host.getTheme().selection, 'stroke-width': 2.5 });
+    // 相手が複数のときは、外の輪が隣と重ならないように小さくする
+    const outer = this.spotlight.length > 1 ? r * 1.35 : r * 1.9;
+    for (const ref of this.spotlight) {
+      const pt = this.portScreenPoint(ref);
+      if (!pt) continue;
+      for (const radius of [r, outer]) el('circle', { cx: pt.x, cy: pt.y, r: radius, fill: 'none', stroke: this.host.getTheme().selection, 'stroke-width': 2.5 });
+    }
   }
 
   private drawCandidates(el: (name: string, attrs: Record<string, string | number>) => Element, r: number, grid: number, zoom: number): void {

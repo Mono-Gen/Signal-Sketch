@@ -162,6 +162,7 @@ Connect devices with several units, or devices with a row of identical ports (su
 
 1. **Drag with the right button** to draw a box. Ports the box touches are selected (orange rings), even across devices. You can drag in any direction and start on a device or a frame (group). **Holding Shift and dragging** with the left button from an empty spot (inside a frame is fine too) does the same, which helps on a touchpad where right-dragging is awkward.
 2. **Drag any one of the selected ports** and drop it on the port you want to connect to.
+   - Instead of dragging, you can **right-click any selected port** to list destinations. Choosing a device connects them all (use **▸** to pick the starting port). The list shows how many will be connected and how many cannot. Devices that hold selected ports are not listed.
 3. The selected ports are connected **one-to-one, in order** (top to bottom, left to right), starting at the port you dropped on. The destinations are the free ports of the same port group on the same device, from the drop target onward.
 4. While dragging, pairs to be connected are shown as dashed lines, and ports that cannot be connected get a red ring with a cross. The message at the top right shows how many will be connected.
 5. On drop, they are connected together. **One Undo (Ctrl+Z)** reverts them all.

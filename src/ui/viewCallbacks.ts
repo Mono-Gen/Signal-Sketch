@@ -1,4 +1,5 @@
 import { t } from '../i18n';
+import type { BulkPlan } from '../model/bulkConnect';
 import type { MessageKey } from '../i18n';
 import { addEdge, addEdges, movePort, movePorts } from '../model/actions';
 import { resizeNodeRect } from '../model/imageActions';
@@ -19,6 +20,24 @@ export interface ViewCallbacksDeps {
   /** ビューとパネルは、このコールバックを渡して作るので、あとから取り出せるようにする(作成順の循環を避ける) */
   getView(): DiagramView;
   getPanel(): PropertiesPanel;
+}
+
+/** まとめて接続の計画を反映して、結果を通知する(ドラッグと、接続先の一覧で共有する) */
+export function applyBulkPlan(plan: BulkPlan, deps: Pick<ViewCallbacksDeps, 'pageId' | 'apply' | 'setStatus'>): void {
+  const { pageId, apply, setStatus } = deps;
+  if (plan.refused) {
+    const text = plan.refused === 'mixed-direction' ? t('error.bulkMixedDirection') : plan.refused === 'unknown-target' ? t('error.bulkUnknownTarget') : t('error.unknownPort');
+    setStatus('error', text); // 選択は残す(Esc で解除するか、別の落とし先を試せる)
+    return;
+  }
+  const reasons = [...new Set(plan.skipped.map((s) => t(`bulk.skip.${s.reason}` as MessageKey)))].join(t('list.separator'));
+  if (plan.pairs.length === 0) {
+    setStatus('warn', t('status.bulkNothing', { reasons }));
+    return;
+  }
+  if (!apply(addEdges(pageId, plan.pairs)).ok) return;
+  if (plan.skipped.length === 0) setStatus('ok', t('status.bulkConnected', { count: plan.pairs.length }));
+  else setStatus('warn', t('status.bulkConnectedSkipped', { count: plan.pairs.length, skipped: plan.skipped.length, reasons }));
 }
 
 /**
@@ -85,19 +104,7 @@ export function createViewCallbacks(deps: ViewCallbacksDeps): ViewCallbacks {
       }
     },
     onBulkConnect(plan) {
-      if (plan.refused) {
-        const text = plan.refused === 'mixed-direction' ? t('error.bulkMixedDirection') : plan.refused === 'unknown-target' ? t('error.bulkUnknownTarget') : t('error.unknownPort');
-        setStatus('error', text); // 選択は残す(Esc で解除するか、別の落とし先を試せる)
-        return;
-      }
-      const reasons = [...new Set(plan.skipped.map((s) => t(`bulk.skip.${s.reason}` as MessageKey)))].join(t('list.separator'));
-      if (plan.pairs.length === 0) {
-        setStatus('warn', t('status.bulkNothing', { reasons }));
-        return;
-      }
-      if (!apply(addEdges(pageId, plan.pairs)).ok) return;
-      if (plan.skipped.length === 0) setStatus('ok', t('status.bulkConnected', { count: plan.pairs.length }));
-      else setStatus('warn', t('status.bulkConnectedSkipped', { count: plan.pairs.length, skipped: plan.skipped.length, reasons }));
+      applyBulkPlan(plan, { pageId, apply, setStatus });
     },
     onSelectionChange() {
       const view = deps.getView();

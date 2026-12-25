@@ -1,8 +1,8 @@
 import { t } from '../i18n';
 import { addEdge } from '../model/actions';
 import type { Action, ActionResult } from '../model/actions';
-import { planConnectMenu } from '../model/connectMenu';
-import type { ConnectGroup } from '../model/connectMenu';
+import { bulkOptions, planBulkConnectMenu, planConnectMenu } from '../model/connectMenu';
+import type { BulkConnectGroup, BulkOption, ConnectGroup } from '../model/connectMenu';
 import type { Port } from '../model/ports';
 import { findPortByRef, getPage } from '../model/query';
 import type { PortRef } from '../model/types';
@@ -10,6 +10,7 @@ import type { DocumentStore } from '../state/store';
 import type { DiagramView } from '../view/diagramView';
 import { el } from './dom';
 import type { SetStatus } from './statusBar';
+import { applyBulkPlan } from './viewCallbacks';
 
 /**
  * ポートを右クリックしたときの、接続先のポップアップ。
@@ -42,7 +43,10 @@ export function openConnectMenu(deps: ConnectMenuDeps, from: PortRef, x: number,
     const count = getPage(store.doc, pageId)?.nodes.find((n) => n.id === nodeId)?.count ?? 1;
     return count > 1 ? `${p.label}(${t('tooltip.unit', { unit: p.unit })})` : p.label;
   };
-  const title = t('connectMenu.title', { device: node.label, port: portName(node.id, port) });
+  // 選んだ(2つ以上の)ポートの1つを右クリックしたときは、まとめて接続の一覧にする
+  const selected = [...view.getPortSelection()];
+  const bulk = selected.length >= 2 && selected.some((r) => r.nodeId === from.nodeId && r.portId === from.portId);
+  const title = bulk ? t('connectMenu.bulkTitle', { count: selected.length }) : t('connectMenu.title', { device: node.label, port: portName(node.id, port) });
   const root = el('div', { className: 'context-menu connect-menu', attrs: { role: 'menu', 'aria-label': title, tabindex: '-1' } });
   root.append(el('div', { className: 'connect-menu-title', text: title }));
 
@@ -57,38 +61,35 @@ export function openConnectMenu(deps: ConnectMenuDeps, from: PortRef, x: number,
     if (deps.apply(addEdge(pageId, from, to)).ok) deps.setStatus('ok', t('status.connected'));
   };
 
-  /** 接続先を1つ選ぶ項目。合わせている間は、図の上の相手ポートを強調する */
-  const item = (to: PortRef, label: string, detail: string, className = 'context-menu-item') =>
+  /** 接続先の項目。合わせている間は、図の上の相手ポートを強調する */
+  const item = (targets: readonly PortRef[], run: () => void, label: string, detail: string) =>
     el(
       'button',
       {
-        className,
+        className: 'context-menu-item',
         attrs: { type: 'button', role: 'menuitem', tabindex: '-1' },
         on: {
-          click: () => connect(to),
-          pointerenter: () => view.spotlightPort(to),
-          pointerleave: () => view.spotlightPort(null),
-          focus: () => view.spotlightPort(to),
-          blur: () => view.spotlightPort(null),
+          click: run,
+          pointerenter: () => view.spotlightPorts(targets),
+          pointerleave: () => view.spotlightPorts([]),
+          focus: () => view.spotlightPorts(targets),
+          blur: () => view.spotlightPorts([]),
         },
       },
       [el('span', { text: label }), el('span', { className: 'context-menu-shortcut', text: detail })],
     );
 
-  const groupRow = (group: ConnectGroup): HTMLElement[] => {
-    const first = group.targets[0];
-    const name = portName(group.nodeId, first.port);
-    if (group.targets.length === 1) return [item(first.ref, group.nodeLabel, name)];
-
+  /** 機器の行と、▸で開くポートの一覧。一覧は、初めて開いたときに作る */
+  const expandableRow = (main: HTMLElement, deviceLabel: string, items: () => HTMLElement[]): HTMLElement[] => {
     const list = el('div', { className: 'connect-menu-ports' });
-    for (const target of group.targets) list.append(item(target.ref, portName(group.nodeId, target.port), ''));
     list.hidden = true;
     const toggle = el('button', {
       className: 'context-menu-item connect-menu-toggle',
       text: '▸',
-      attrs: { type: 'button', role: 'menuitem', tabindex: '-1', 'aria-expanded': 'false', 'aria-label': t('connectMenu.choosePort', { device: group.nodeLabel }) },
+      attrs: { type: 'button', role: 'menuitem', tabindex: '-1', 'aria-expanded': 'false', 'aria-label': t('connectMenu.choosePort', { device: deviceLabel }) },
       on: {
         click: () => {
+          if (list.childElementCount === 0) list.append(...items());
           list.hidden = !list.hidden;
           toggle.textContent = list.hidden ? '▸' : '▾';
           toggle.setAttribute('aria-expanded', String(!list.hidden));
@@ -96,15 +97,47 @@ export function openConnectMenu(deps: ConnectMenuDeps, from: PortRef, x: number,
         },
       },
     });
-    const main = item(first.ref, group.nodeLabel, t('connectMenu.free', { port: name, count: group.targets.length }));
     return [el('div', { className: 'connect-menu-row' }, [main, toggle]), list];
   };
 
-  const plan = planConnectMenu(store.doc, pageId, from);
-  if (plan.reason) {
-    root.append(el('div', { className: 'connect-menu-message', text: t(plan.reason === 'occupied' ? 'connectMenu.occupied' : 'connectMenu.none') }));
+  const groupRow = (group: ConnectGroup): HTMLElement[] => {
+    const first = group.targets[0];
+    const name = portName(group.nodeId, first.port);
+    const choose = (ref: PortRef, label: string, detail: string) => item([ref], () => connect(ref), label, detail);
+    if (group.targets.length === 1) return [choose(first.ref, group.nodeLabel, name)];
+    const main = choose(first.ref, group.nodeLabel, t('connectMenu.free', { port: name, count: group.targets.length }));
+    return expandableRow(main, group.nodeLabel, () => group.targets.map((x) => choose(x.ref, portName(group.nodeId, x.port), '')));
+  };
+
+  const bulkRow = (group: BulkConnectGroup): HTMLElement[] => {
+    const detail = (o: BulkOption): string => {
+      const params = { port: portName(group.nodeId, o.port), count: o.plan.pairs.length, skipped: o.plan.skipped.length };
+      return t(o.plan.skipped.length > 0 ? 'connectMenu.bulkFromSkipped' : 'connectMenu.bulkFrom', params);
+    };
+    const choose = (o: BulkOption, label: string, text: string) =>
+      item(
+        o.plan.pairs.map((p) => p.to),
+        () => {
+          closeConnectMenu();
+          applyBulkPlan(o.plan, deps);
+        },
+        label,
+        text,
+      );
+    const main = choose(group.best, group.nodeLabel, detail(group.best));
+    if (group.drops.length === 1) return [main];
+    return expandableRow(main, group.nodeLabel, () => bulkOptions(store.doc, pageId, selected, group.drops).map((o) => choose(o, detail(o), '')));
+  };
+
+  const message = (key: 'connectMenu.occupied' | 'connectMenu.none' | 'connectMenu.bulkNone' | 'error.bulkMixedDirection') => root.append(el('div', { className: 'connect-menu-message', text: t(key) }));
+  if (bulk) {
+    const plan = planBulkConnectMenu(store.doc, pageId, selected);
+    if (plan.reason) message(plan.reason === 'mixed-direction' ? 'error.bulkMixedDirection' : 'connectMenu.bulkNone');
+    else for (const group of plan.groups) root.append(...bulkRow(group));
   } else {
-    for (const group of plan.groups) root.append(...groupRow(group));
+    const plan = planConnectMenu(store.doc, pageId, from);
+    if (plan.reason) message(plan.reason === 'occupied' ? 'connectMenu.occupied' : 'connectMenu.none');
+    else for (const group of plan.groups) root.append(...groupRow(group));
   }
 
   const buttons = () => [...root.querySelectorAll('button')].filter((b) => !b.closest('[hidden]'));
@@ -150,7 +183,7 @@ export function openConnectMenu(deps: ConnectMenuDeps, from: PortRef, x: number,
     window.removeEventListener('wheel', onOutside);
     window.removeEventListener('resize', onDismiss);
     window.removeEventListener('blur', onDismiss);
-    view.spotlightPort(null);
+    view.spotlightPorts([]);
     root.remove();
     if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus({ preventScroll: true });
   };
