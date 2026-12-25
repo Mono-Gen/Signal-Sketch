@@ -148,7 +148,13 @@
     .legend-row input[type="text"] { min-width: 0; }
     .group-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px; border: 1px solid var(--border); border-radius: 6px; }
     .group-row .danger { grid-column: 1 / -1; color: var(--err); border-color: var(--err); }
-    #stage { padding: 16px; overflow: auto; }
+    #center { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+    #stage { flex: 1 1 0; min-height: 0; padding: 16px; overflow: auto; }
+    #page-tabs { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-top: 1px solid var(--border); font-size: 12px; }
+    .page-tab-list { display: flex; gap: 2px; overflow-x: auto; min-width: 0; }
+    .page-tab { white-space: nowrap; }
+    .page-tab[aria-selected="true"] { font-weight: bold; box-shadow: inset 0 -3px 0 var(--text); }
+    .page-tools { display: flex; gap: 4px; margin-left: auto; white-space: nowrap; }
     #canvas-wrap { width: 1280px; max-width: none; box-sizing: content-box; }
     .zoom-group { display: inline-flex; gap: 2px; margin-left: 8px; }
     .zoom-value { min-width: 4.5em; font-variant-numeric: tabular-nums; }
@@ -196,11 +202,14 @@
   <input type="file" id="file-open" accept=".json,application/json" class="visually-hidden" tabindex="-1" />
   <div id="workspace">
     <aside id="palette"></aside>
+    <div id="center">
     <div id="stage">
       <div id="canvas-wrap">
         <div id="graph"></div>
         <div id="legend" aria-label="legend"></div>
       </div>
+    </div>
+    <nav id="page-tabs"></nav>
     </div>
     <aside id="props"></aside>
   </div>

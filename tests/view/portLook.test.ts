@@ -33,7 +33,7 @@ function setup(nodes: DiagramNode[]): DiagramDocument {
 /** 機器の最初のポートの見た目 */
 function look(doc: DiagramDocument, nodeId: string, theme = FLAT_THEME, index = 0) {
   const n = doc.pages[0].nodes.find((v) => v.id === nodeId)!;
-  const ctx = buildLookContext(doc, doc.pages[0].edges, theme);
+  const ctx = buildLookContext(doc, doc.pages[0], theme);
   const port = getNodePorts(doc, n)[index];
   return portLook(ctx, n, layoutNodePorts(doc, n)[index], port);
 }
@@ -118,7 +118,7 @@ describe('edgeLook', () => {
     const sub = addSignalType('SUB', '#000000', 'LAN')(doc).created!;
     doc.pages[0].nodes[1] = node('b', 300, [grp('y', sub, 'left')]);
     link(doc, 'a', 'b', 'e1');
-    const ctx = buildLookContext(doc, doc.pages[0].edges, FLAT_THEME);
+    const ctx = buildLookContext(doc, doc.pages[0], FLAT_THEME);
     const e = edgeLook(ctx, 'e1', undefined);
     expect(e.signal?.id).toBe(sub);
     expect(e.color).toBe(doc.signalTypes.find((s) => s.id === sub)!.color);
@@ -126,7 +126,7 @@ describe('edgeLook', () => {
 
   it('計画にない線は、引き始めのポートの信号。それも無ければ灰色', () => {
     const doc = setup([node('a', 0, [grp('x', 'LAN', 'right')])]);
-    const ctx = buildLookContext(doc, [], FLAT_THEME);
+    const ctx = buildLookContext(doc, { id: 'page-1', edges: [] }, FLAT_THEME);
     const port = getNodePorts(doc, doc.pages[0].nodes[0])[0];
     expect(edgeLook(ctx, 'none', port).color).toBe(LAN);
     expect(edgeLook(ctx, 'none', undefined)).toEqual({ color: '#666666', signal: undefined });

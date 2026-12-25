@@ -140,6 +140,8 @@ Select a device and the "Ports" section lists its port **groups**. Each group ha
   - If you drop past the end of a side, the ports are pulled back inside it, keeping their spacing. If any of them would land on another port, or they do not fit on the side, none of them moves. The selection stays, so you can try another spot without selecting them again.
   - One Undo puts them all back.
 
+**Pages**: switch pages with the tabs below the diagram. **+** adds a page; you can **Rename** (or double-click a tab), reorder with **← →**, and **Delete page** (undoable). SVG and PNG export the page on screen; the device list and cable list (CSV) cover all pages. Connections across pages are not possible yet.
+
 ## 5. Connecting
 
 <!-- fig:connect -->

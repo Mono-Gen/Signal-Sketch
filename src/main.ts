@@ -12,6 +12,7 @@ import { removeTemplate } from './model/templateActions';
 import { DocumentStore } from './state/store';
 import { createAppChrome } from './ui/appChrome';
 import { createClipboardCommands } from './ui/clipboardCommands';
+import { createPageTabs } from './ui/pageTabs';
 import { installContextMenu } from './ui/contextMenu';
 import { createCsvImport } from './ui/csvImportFlow';
 import { errorText } from './ui/errorText';
@@ -32,8 +33,6 @@ import type { ThemeName } from './view/theme';
 
 // アプリの組み立て(配線)だけを行う。各機能は ui/ の部品が持ち、ここでは部品を作って、互いにつなぐ。
 
-const PAGE_ID = 'page-1';
-
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const graphEl = $('graph');
 
@@ -50,15 +49,20 @@ function apply(action: Action): ActionResult {
 }
 
 // ビューとパネルは、互いのコールバックから参照されるので、作成後に取り出せるようにしておく
-const view: DiagramView = new DiagramView(graphEl, store, createViewCallbacks({ pageId: PAGE_ID, apply, setStatus, getStatusText: statusBar.text, getView: () => view, getPanel: () => panel }));
+const view: DiagramView = new DiagramView(graphEl, store, createViewCallbacks({ get pageId() { return store.pageId; }, apply, setStatus, getStatusText: statusBar.text, getView: () => view, getPanel: () => panel }));
 
 const panel = new PropertiesPanel($('props'), {
   getDoc: () => store.doc,
-  pageId: PAGE_ID,
+  get pageId() {
+    return store.pageId;
+  },
   apply,
   confirm: (message) => window.confirm(message),
   getDiagnostics: () => diagnose(store.doc),
-  selectEdge: (edgeId) => view.selectEdge(edgeId),
+  selectEdge: (pageId, edgeId) => {
+    store.setPage(pageId);
+    view.selectEdge(edgeId);
+  },
   getEpoch: () => store.epoch,
   setStatus,
 });
@@ -66,7 +70,7 @@ const panel = new PropertiesPanel($('props'), {
 /** パレットの項目から機器を追加する。位置を省略すると空き位置へ置き、追加した機器を選択する */
 function addFromPalette(item: PaletteItem, at?: { x: number; y: number }): void {
   if (item.source === 'frame') {
-    const r = apply(addFrame(PAGE_ID, t('frame.default'), at));
+    const r = apply(addFrame(store.pageId, t('frame.default'), at));
     if (r.ok && r.created) {
       view.selectFrame(r.created);
       setStatus('ok', t('status.frameAdded'));
@@ -74,7 +78,7 @@ function addFromPalette(item: PaletteItem, at?: { x: number; y: number }): void 
     return;
   }
   if (item.source === 'note') {
-    const r = apply(addNote(PAGE_ID, at ?? { x: store.doc.grid.size * 4, y: store.doc.grid.size * 4 }));
+    const r = apply(addNote(store.pageId, at ?? { x: store.doc.grid.size * 4, y: store.doc.grid.size * 4 }));
     if (r.ok && r.created) {
       view.selectNote(r.created);
       setStatus('ok', t('status.noteAdded'));
@@ -86,7 +90,7 @@ function addFromPalette(item: PaletteItem, at?: { x: number; y: number }): void 
     setStatus('error', t('error.unknownTemplate'));
     return;
   }
-  const r = apply(addNodeFromTemplate(PAGE_ID, template, template.name, at));
+  const r = apply(addNodeFromTemplate(store.pageId, template, template.name, at));
   if (r.ok && r.created) {
     view.selectNode(r.created);
     setStatus('ok', t('status.deviceAdded'));
@@ -114,7 +118,7 @@ async function addRowFromPalette(item: PaletteItem, at: { x: number; y: number }
     setStatus('error', t('error.unknownTemplate'));
     return;
   }
-  const r = apply(addNodesInRow(PAGE_ID, current, current.name, layout, at));
+  const r = apply(addNodesInRow(store.pageId, current, current.name, layout, at));
   if (r.ok && r.createdNodeIds) {
     view.selectNodes(r.createdNodeIds);
     setStatus('ok', t('status.devicesAdded', { count: r.createdNodeIds.length }));
@@ -170,7 +174,10 @@ const chrome = createAppChrome({
   buttons: { undo: $<HTMLButtonElement>('btn-undo'), redo: $<HTMLButtonElement>('btn-redo'), checks: $<HTMLButtonElement>('btn-checks') },
 });
 
+const pageTabs = createPageTabs($('page-tabs'), { store, apply, setStatus });
+
 function refresh(): void {
+  pageTabs.render();
   view.render(); // 描き直しの最後に選択を復元し、プロパティパネルも更新される
   palette.render();
   chrome.renderLegend();
@@ -203,10 +210,10 @@ themeBtn.addEventListener('click', () => {
   syncThemeButton();
 });
 
-const files = createFileCommands({ store, view, pageId: PAGE_ID, setStatus, getTheme: () => currentTheme });
-const importCsv = createCsvImport({ store, pageId: PAGE_ID, apply, setStatus, selectItems: (nodeIds, frameIds) => view.selectItems(nodeIds, frameIds) });
-const clipboard = createClipboardCommands({ store, view, pageId: PAGE_ID, apply, setStatus });
-installContextMenu({ container: graphEl, view, store, pageId: PAGE_ID, apply, setStatus, clipboard });
+const files = createFileCommands({ store, view, get pageId() { return store.pageId; }, setStatus, getTheme: () => currentTheme });
+const importCsv = createCsvImport({ store, get pageId() { return store.pageId; }, apply, setStatus, selectItems: (nodeIds, frameIds) => view.selectItems(nodeIds, frameIds) });
+const clipboard = createClipboardCommands({ store, view, get pageId() { return store.pageId; }, apply, setStatus });
+installContextMenu({ container: graphEl, view, store, get pageId() { return store.pageId; }, apply, setStatus, clipboard });
 
 /** ボタンから選んだファイルを受け取る隠しの入力欄。同じファイルを続けて選んでも change が発火するよう、受け取ったら空にする */
 function wireFileInput(input: HTMLInputElement, onFile: (file: File) => void): void {
@@ -258,7 +265,7 @@ const zoom = installZoomControls({
 /** 選択中の機器・枠を、グリッド1つ分(グリッドが無効でも同じ幅)だけ動かす。矢印キー用 */
 function nudgeSelection(dx: number, dy: number): void {
   const sel = view.getSelection();
-  const page = store.doc.pages.find((p) => p.id === PAGE_ID);
+  const page = store.page;
   if (!page || (sel.nodeIds.length === 0 && sel.frameIds.length === 0 && sel.noteIds.length === 0)) return;
   const step = store.doc.grid.size;
   const nodeMoves = page.nodes.filter((n) => sel.nodeIds.includes(n.id)).map((n) => ({ id: n.id, x: n.x + dx * step, y: n.y + dy * step }));
@@ -266,8 +273,8 @@ function nudgeSelection(dx: number, dy: number): void {
   const noteMoves = (page.notes ?? []).filter((m) => sel.noteIds.includes(m.id)).map((m) => ({ id: m.id, x: m.x + dx * step, y: m.y + dy * step }));
   // 機器・枠とメモを1回の操作にする(元に戻すで一度に戻る)
   apply((doc) => {
-    const r = moveSelection(PAGE_ID, nodeMoves, frameMoves)(doc);
-    return r.ok && noteMoves.length > 0 ? moveNotes(PAGE_ID, noteMoves)(doc) : r;
+    const r = moveSelection(store.pageId, nodeMoves, frameMoves)(doc);
+    return r.ok && noteMoves.length > 0 ? moveNotes(store.pageId, noteMoves)(doc) : r;
   });
 }
 

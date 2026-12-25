@@ -55,7 +55,7 @@ export function installZoomControls(deps: ZoomControlsDeps): ZoomControls {
     const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
     const padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
     const border = 2; // 図の外枠(1px×2)
-    zoomTo(fitZoom(store.doc.pages[0].size, { w: stageEl.clientWidth - padX - border, h: stageEl.clientHeight - padY - border - legendEl.offsetHeight }));
+    zoomTo(fitZoom(store.page.size, { w: stageEl.clientWidth - padX - border, h: stageEl.clientHeight - padY - border - legendEl.offsetHeight }));
     stageEl.scrollLeft = 0;
     stageEl.scrollTop = 0;
   }

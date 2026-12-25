@@ -3,7 +3,7 @@ import { markerSpec, MULTI_OUTLINE_GAP, portLabelPosition, portLabelText } from 
 import type { CompassDirection } from '../model/portMarker';
 import type { PortPlacement } from '../model/portLayout';
 import type { Port } from '../model/ports';
-import type { DiagramDocument, DiagramEdge, DiagramNode, SignalType } from '../model/types';
+import type { DiagramDocument, Page, DiagramNode, SignalType } from '../model/types';
 import { signalColor } from './theme';
 import type { Theme } from './theme';
 
@@ -30,10 +30,10 @@ export interface LookContext {
 
 export const portKey = (nodeId: string, portId: string): string => `${nodeId}/${portId}`;
 
-export function buildLookContext(doc: DiagramDocument, edges: readonly DiagramEdge[], theme: Theme): LookContext {
-  const plan = planConnectionColors(doc, edges);
+export function buildLookContext(doc: DiagramDocument, page: Pick<Page, 'id' | 'edges'>, theme: Theme): LookContext {
+  const plan = planConnectionColors(doc, page);
   const connected = new Set<string>();
-  for (const e of edges) {
+  for (const e of page.edges) {
     connected.add(portKey(e.from.nodeId, e.from.portId));
     connected.add(portKey(e.to.nodeId, e.to.portId));
   }

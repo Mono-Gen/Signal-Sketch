@@ -149,6 +149,7 @@ function checkFields(doc: Record<string, unknown>): string[] {
   (doc.pages as Record<string, unknown>[]).forEach((page, pi) => {
     const pw = `pages[${pi}]`;
     str(pw, 'id', page.id);
+    if ((doc.pages as Record<string, unknown>[]).findIndex((other) => other.id === page.id) !== pi) bad(`${pw}.id が重複しています`);
     str(pw, 'name', page.name);
     (page.nodes as Record<string, unknown>[]).forEach((n, ni) => {
       const w = `${pw}.nodes[${ni}]`;

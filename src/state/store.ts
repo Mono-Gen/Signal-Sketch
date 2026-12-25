@@ -1,7 +1,7 @@
 import type { Action, ActionResult } from '../model/actions';
 import { documentLimitIssue } from '../model/docLimits';
 import { usedAssets } from '../model/imageActions';
-import type { DiagramDocument } from '../model/types';
+import type { DiagramDocument, Page } from '../model/types';
 import { reconcileWaypoints } from '../model/waypoints';
 
 type Listener = () => void;
@@ -18,9 +18,43 @@ export class DocumentStore {
   private revision = 0;
   private savedRevision = 0;
   private replaceCount = 0;
+  /** 表示しているページ。画面の状態なので、履歴にもファイルにも入れない */
+  private currentPage: string;
 
   constructor(initial: DiagramDocument, private readonly historyLimit = 100) {
     this.current = structuredClone(initial);
+    this.currentPage = this.current.pages[0].id;
+  }
+
+  get pageId(): string {
+    return this.currentPage;
+  }
+
+  get page(): Page {
+    return this.current.pages.find((p) => p.id === this.currentPage) ?? this.current.pages[0];
+  }
+
+  setPage(pageId: string): void {
+    if (pageId === this.currentPage || !this.current.pages.some((p) => p.id === pageId)) return;
+    this.currentPage = pageId;
+    this.emit();
+  }
+
+  /** 表示中のページが無くなったら、同じ位置のページへ移る */
+  private keepPage(before: DiagramDocument): void {
+    const pages = this.current.pages;
+    if (pages.some((p) => p.id === this.currentPage)) return;
+    const index = before.pages.findIndex((p) => p.id === this.currentPage);
+    this.currentPage = pages[Math.max(0, Math.min(index, pages.length - 1))].id;
+  }
+
+  /** 元に戻す・やり直しで、表示していないページだけが変わったら、そのページを見せる */
+  private followChange(before: DiagramDocument): void {
+    this.keepPage(before);
+    const json = (doc: DiagramDocument, id: string) => JSON.stringify(doc.pages.find((p) => p.id === id));
+    if (json(before, this.currentPage) !== json(this.current, this.currentPage)) return;
+    const changed = this.current.pages.find((p) => json(before, p.id) !== json(this.current, p.id));
+    if (changed) this.currentPage = changed.id;
   }
 
   get doc(): DiagramDocument {
@@ -70,7 +104,9 @@ export class DocumentStore {
     this.undoStack.push(this.current);
     if (this.undoStack.length > this.historyLimit) this.undoStack.shift();
     this.redoStack = [];
+    const before = this.current;
     this.current = draft;
+    this.keepPage(before);
     this.revision++;
     this.emit();
     return result;
@@ -79,8 +115,10 @@ export class DocumentStore {
   undo(): boolean {
     const prev = this.undoStack.pop();
     if (!prev) return false;
-    this.redoStack.push(this.current);
+    const before = this.current;
+    this.redoStack.push(before);
     this.current = prev;
+    this.followChange(before);
     this.revision++;
     this.emit();
     return true;
@@ -89,8 +127,10 @@ export class DocumentStore {
   redo(): boolean {
     const next = this.redoStack.pop();
     if (!next) return false;
-    this.undoStack.push(this.current);
+    const before = this.current;
+    this.undoStack.push(before);
     this.current = next;
+    this.followChange(before);
     this.revision++;
     this.emit();
     return true;
@@ -99,6 +139,7 @@ export class DocumentStore {
   /** ドキュメントを丸ごと差し替える(新規・読込)。履歴は破棄し、保存済みの状態とみなす */
   replace(doc: DiagramDocument): void {
     this.current = structuredClone(doc);
+    this.currentPage = this.current.pages[0].id;
     this.replaceCount++;
     this.undoStack = [];
     this.redoStack = [];

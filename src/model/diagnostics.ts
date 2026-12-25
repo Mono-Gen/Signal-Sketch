@@ -1,7 +1,7 @@
 import { isDirectionMismatch } from './ports';
 import type { Port } from './ports';
 import { findPortByRef, getNodePorts } from './query';
-import type { DiagramDocument, DiagramEdge, SignalType } from './types';
+import type { DiagramDocument, SignalType, Page } from './types';
 
 export function rootSignalId(signals: readonly SignalType[], id: string): string {
   return signals.find((s) => s.id === id)?.parent ?? id;
@@ -89,7 +89,7 @@ export function connectionLook(signals: readonly SignalType[], fromId: string, t
  */
 export function planConnectionColors(
   doc: DiagramDocument,
-  edges: readonly DiagramEdge[],
+  page: Pick<Page, 'id' | 'edges'>,
 ): { lineSignal: Map<string, string>; portSignal: Map<string, string> } {
   const lineSignal = new Map<string, string>();
   const wanted = new Map<string, Set<string | null>>();
@@ -98,9 +98,9 @@ export function planConnectionColors(
     set.add(id);
     wanted.set(key, set);
   };
-  for (const e of edges) {
-    const from = findPortByRef(doc, e.from);
-    const to = findPortByRef(doc, e.to);
+  for (const e of page.edges) {
+    const from = findPortByRef(doc, page.id, e.from);
+    const to = findPortByRef(doc, page.id, e.to);
     if (!from || !to) continue;
     const look = connectionLook(doc.signalTypes, from.signalType, to.signalType);
     lineSignal.set(e.id, look.line);

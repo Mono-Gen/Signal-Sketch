@@ -186,7 +186,7 @@ export class DiagramView {
 
   /** コンテナの大きさを「ページの大きさ × 拡大率」に合わせる(ページの大きさはモデルが正本) */
   private applySize(): void {
-    const size = this.store.doc.pages[0].size;
+    const size = this.store.page.size;
     this.container.style.width = `${size.w * this.zoom}px`;
     this.container.style.height = `${size.h * this.zoom}px`;
   }
@@ -415,7 +415,7 @@ export class DiagramView {
         const edgeId = cell ? this.edgeByCell.get(cell.getId() as string) : undefined;
         if (!edgeId || !cell) continue;
         const points = (cell.getGeometry()?.points ?? []).map((p) => ({ x: p.x, y: p.y }));
-        const saved = this.store.doc.pages[0].edges.find((e) => e.id === edgeId)?.waypoints ?? [];
+        const saved = this.store.page.edges.find((e) => e.id === edgeId)?.waypoints ?? [];
         const unchanged = saved.length === points.length && saved.every((p, i) => Math.abs(p.x - points[i].x) < 1e-6 && Math.abs(p.y - points[i].y) < 1e-6);
         if (!unchanged) setTimeout(() => this.callbacks.onEdgeRoute(edgeId, points), 0);
       }
@@ -454,7 +454,7 @@ export class DiagramView {
         const noteId = this.noteByCell.get(id);
         if (noteId && geo) setTimeout(() => this.callbacks.onNoteResize(noteId, { x: geo.x, y: geo.y, w: geo.width, h: geo.height }), 0);
         if (frameId && geo) setTimeout(() => this.callbacks.onFrameResize(frameId, { x: geo.x, y: geo.y, w: geo.width, h: geo.height }), 0);
-        const model = nodeId ? this.store.doc.pages[0].nodes.find((n) => n.id === nodeId) : undefined;
+        const model = nodeId ? this.store.page.nodes.find((n) => n.id === nodeId) : undefined;
         const unchanged = model && geo && model.x === geo.x && model.y === geo.y && model.w === geo.width && model.h === geo.height;
         if (unchanged) {
           // ハンドルを押しただけで動かさなかった。何も変えない(元に戻すの履歴に、変化のない操作を積まない)
@@ -504,9 +504,15 @@ export class DiagramView {
    * モデルの現在の状態で描き直す。描き直しで選択が一度外れても、利用者の選択は保つ
    * (プロパティパネルが消えないように)。途中で失敗しても、選択イベントの抑止は必ず解く。
    */
+  /** 前回描いたページ */
+  private renderedPage: string | null = null;
+
   render(): void {
     this.ports.onRender(); // 描き直しで位置や接続が変わるため、ポートの選択とホバーは持ち越さない
-    const previous = this.getSelection();
+    // ページを切り替えたときは、選択を持ち越さない(IDはページごとに重なりうる)
+    const previous = this.renderedPage === this.store.pageId ? this.getSelection() : { nodeIds: [], edgeIds: [], frameIds: [], noteIds: [] };
+    if (this.renderedPage !== this.store.pageId) this.graph.clearSelection();
+    this.renderedPage = this.store.pageId;
     this.rendering = true;
     try {
       this.draw();
@@ -527,9 +533,9 @@ export class DiagramView {
   /** モデルの現在の状態で、maxGraph のセルを作り直す。重なり順と、ポートの接続先の受け渡しが順序に依存するため、呼ぶ順を変えない */
   private draw(): void {
     const doc = this.store.doc;
-    const page = doc.pages[0];
+    const page = this.store.page;
     const g = this.graph;
-    const look = buildLookContext(doc, page.edges, this.theme); // 線と接続済みポートの色の決定。画像の書き出しと共有する
+    const look = buildLookContext(doc, page, this.theme); // 線と接続済みポートの色の決定。画像の書き出しと共有する
 
     this.applySize(); // ページの大きさが変わった場合に追随する
     g.setGridEnabled(doc.grid.enabled);
@@ -752,8 +758,8 @@ export class DiagramView {
       const a = portCells.get(portKey(e.from.nodeId, e.from.portId));
       const b = portCells.get(portKey(e.to.nodeId, e.to.portId));
       if (!a || !b) continue; // 検証済みのドキュメントでは起きない。壊れた参照は描かない
-      const fromPort = findPortByRef(this.store.doc, e.from);
-      const toPort = findPortByRef(this.store.doc, e.to);
+      const fromPort = findPortByRef(this.store.doc, page.id, e.from);
+      const toPort = findPortByRef(this.store.doc, page.id, e.to);
       const fromSide = this.findSide(e.from);
       const toSide = this.findSide(e.to);
       const line = edgeLook(look, e.id, fromPort);
@@ -818,7 +824,7 @@ export class DiagramView {
   /** ポートが実際に置かれている辺(個別に動かした場合はその辺) */
   private findSide(ref: PortRef): Side | undefined {
     const doc = this.store.doc;
-    const node = doc.pages[0].nodes.find((n) => n.id === ref.nodeId);
+    const node = this.store.page.nodes.find((n) => n.id === ref.nodeId);
     return node ? layoutNodePorts(doc, node).find((p) => p.portId === ref.portId)?.side : undefined;
   }
 

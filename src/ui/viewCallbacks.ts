@@ -46,7 +46,7 @@ export function applyBulkPlan(plan: BulkPlan, deps: Pick<ViewCallbacksDeps, 'pag
  * 責任: 画面の操作を、モデルの操作と通知へ変えること。対象外: 描画・座標の扱い(DiagramView / PortInteractions)。
  */
 export function createViewCallbacks(deps: ViewCallbacksDeps): ViewCallbacks {
-  const { pageId, apply, setStatus } = deps;
+  const { apply, setStatus } = deps;
   /** 右上に出した「N個のポートを選びました」の文。解除時に、それがまだ出ているときだけ消す(別の表示は消さない) */
   let portsHint: string | null = null;
 
@@ -54,27 +54,27 @@ export function createViewCallbacks(deps: ViewCallbacksDeps): ViewCallbacks {
     onMove(moves, frameMoves, noteMoves) {
       // 機器・枠とメモを1回の操作にする(元に戻すで一度に戻る)。どちらかが失敗したら全体を取り消す
       const action: Action = (doc) => {
-        const r = moveSelection(pageId, moves, frameMoves)(doc);
-        return r.ok && noteMoves.length > 0 ? moveNotes(pageId, noteMoves)(doc) : r;
+        const r = moveSelection(deps.pageId, moves, frameMoves)(doc);
+        return r.ok && noteMoves.length > 0 ? moveNotes(deps.pageId, noteMoves)(doc) : r;
       };
       if (!apply(action).ok) deps.getView().render(); // 失敗した場合は、画面の位置をモデルに合わせて戻す
     },
     onNodeResize(nodeId, rect, fitImage) {
       // 最小より小さい・ページの外などは、モデルが補正して反映する。失敗した場合は、画面の大きさをモデルに合わせて戻す
-      if (!apply(resizeNodeRect(pageId, nodeId, rect, { fitImage })).ok) deps.getView().render();
+      if (!apply(resizeNodeRect(deps.pageId, nodeId, rect, { fitImage })).ok) deps.getView().render();
     },
     onEdgeRoute(edgeId, points) {
       // 手で引き直した線の経路を保存する(元に戻すで戻る)。失敗した場合は、画面をモデルに合わせて戻す
-      if (!apply(setEdgeWaypoints(pageId, edgeId, points)).ok) deps.getView().render();
+      if (!apply(setEdgeWaypoints(deps.pageId, edgeId, points)).ok) deps.getView().render();
     },
     onNoteResize(noteId, rect) {
-      if (!apply(resizeNote(pageId, noteId, rect)).ok) deps.getView().render(); // 失敗時は元の大きさへ戻す
+      if (!apply(resizeNote(deps.pageId, noteId, rect)).ok) deps.getView().render(); // 失敗時は元の大きさへ戻す
     },
     onFrameResize(frameId, rect) {
-      if (!apply(resizeFrame(pageId, frameId, rect)).ok) deps.getView().render(); // 小さすぎる等は元の大きさへ戻す
+      if (!apply(resizeFrame(deps.pageId, frameId, rect)).ok) deps.getView().render(); // 小さすぎる等は元の大きさへ戻す
     },
     onConnect(from, to) {
-      const r = apply(addEdge(pageId, from, to));
+      const r = apply(addEdge(deps.pageId, from, to));
       if (!r.ok) {
         deps.getView().render(); // ドラッグ中に画面へ仮に追加された線を取り除く
         return;
@@ -83,13 +83,13 @@ export function createViewCallbacks(deps: ViewCallbacksDeps): ViewCallbacks {
       setStatus('ok', t('status.connected'));
     },
     onPortMove(nodeId, portId, side, pos) {
-      const ok = apply(movePort(pageId, nodeId, portId, side, pos)).ok;
+      const ok = apply(movePort(deps.pageId, nodeId, portId, side, pos)).ok;
       if (!ok) deps.getView().render(); // 失敗時は元の位置へ戻す
       return ok;
     },
     onPortsMove(nodeId, portIds, grabbedId, side, pos) {
       // 選んだポートを1回の操作で動かす(元に戻す1回で全部戻る)。失敗時は1つも動かさず、元の位置へ戻す
-      const ok = apply(movePorts(pageId, nodeId, portIds, grabbedId, side, pos)).ok;
+      const ok = apply(movePorts(deps.pageId, nodeId, portIds, grabbedId, side, pos)).ok;
       if (!ok) deps.getView().render();
       return ok;
     },
@@ -104,7 +104,7 @@ export function createViewCallbacks(deps: ViewCallbacksDeps): ViewCallbacks {
       }
     },
     onBulkConnect(plan) {
-      applyBulkPlan(plan, { pageId, apply, setStatus });
+      applyBulkPlan(plan, { pageId: deps.pageId, apply, setStatus });
     },
     onSelectionChange() {
       const view = deps.getView();

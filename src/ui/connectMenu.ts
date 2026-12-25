@@ -35,7 +35,7 @@ export function closeConnectMenu(): void {
 export function openConnectMenu(deps: ConnectMenuDeps, from: PortRef, x: number, y: number): void {
   closeConnectMenu();
   const { view, store, pageId } = deps;
-  const port = findPortByRef(store.doc, from);
+  const port = findPortByRef(store.doc, pageId, from);
   const node = getPage(store.doc, pageId)?.nodes.find((n) => n.id === from.nodeId);
   if (!port || !node) return;
 

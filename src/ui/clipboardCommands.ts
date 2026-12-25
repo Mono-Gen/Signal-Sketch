@@ -31,12 +31,12 @@ export interface ClipboardCommands {
  * 責任: 選択の取り出しと、結果の通知。対象外: 複製のデータ作り・貼り付け位置の計算(model/clipboard)。
  */
 export function createClipboardCommands(deps: ClipboardCommandsDeps): ClipboardCommands {
-  const { store, view, pageId, apply, setStatus } = deps;
+  const { store, view, apply, setStatus } = deps;
   let clipboard: ClipboardData | null = null;
   let pasteCount = 0;
 
   function copyToClipboard(): ClipboardData | null {
-    const data = copySelection(store.doc, pageId, view.getSelection());
+    const data = copySelection(store.doc, deps.pageId, view.getSelection());
     if (!data) {
       setStatus('warn', t('status.nothingToCopy'));
       return null;
@@ -46,7 +46,7 @@ export function createClipboardCommands(deps: ClipboardCommandsDeps): ClipboardC
 
   /** 貼り付ける。続けて貼るたびに、少しずつずらす。貼り付けた機器・枠を選んだ状態にする */
   function pasteData(data: ClipboardData, step: number): void {
-    const r = apply(pasteClipboard(pageId, data, suggestPasteOffset(store.doc, pageId, data, step)));
+    const r = apply(pasteClipboard(deps.pageId, data, suggestPasteOffset(store.doc, deps.pageId, data, step)));
     if (!r.ok) return;
     view.selectItems(r.createdNodeIds ?? [], r.createdFrameIds ?? [], r.createdNoteIds ?? []);
     setStatus('ok', t('status.pasted', { count: (r.createdNodeIds?.length ?? 0) + (r.createdFrameIds?.length ?? 0) + (r.createdNoteIds?.length ?? 0) }));
@@ -76,7 +76,7 @@ export function createClipboardCommands(deps: ClipboardCommandsDeps): ClipboardC
     deleteSelection() {
       const sel = view.getSelection();
       if (sel.nodeIds.length === 0 && sel.edgeIds.length === 0 && sel.frameIds.length === 0 && sel.noteIds.length === 0) return;
-      store.apply(removeItems(pageId, sel));
+      store.apply(removeItems(deps.pageId, sel));
     },
   };
 }

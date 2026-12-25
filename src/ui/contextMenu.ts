@@ -154,11 +154,12 @@ export interface ContextMenuDeps {
  * (すでに選択に入っていれば、複数選択のまま開く)。何もない場所では、選択を外してから開く。
  */
 export function installContextMenu(deps: ContextMenuDeps): void {
-  const { container, view, store, pageId, apply, setStatus, clipboard } = deps;
+  const { container, view, store, apply, setStatus, clipboard } = deps;
   const modKey = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
 
   const execute = (command: MenuCommand): void => {
     const nodeIds = view.getSelection().nodeIds;
+    const pageId = deps.pageId;
     const align = { pageId, apply, setStatus };
     switch (command.type) {
       case 'copy': return clipboard.copy();
@@ -191,7 +192,7 @@ export function installContextMenu(deps: ContextMenuDeps): void {
       // ポートの上では、操作メニューの代わりに接続先の一覧を出す
       atPress = null;
       closeContextMenu();
-      openConnectMenu({ view, store, pageId, apply, setStatus }, port, ev.clientX, ev.clientY);
+      openConnectMenu({ view, store, pageId: deps.pageId, apply, setStatus }, port, ev.clientX, ev.clientY);
       return;
     }
     const target = view.targetAt(ev);

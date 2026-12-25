@@ -36,7 +36,7 @@ export interface FileCommands {
  * 責任: ファイルとの入出力と、その結果の通知。対象外: 図の内容の検証(parseDocument)・画像や表の組み立て(io/)。
  */
 export function createFileCommands(deps: FileCommandsDeps): FileCommands {
-  const { store, view, pageId, setStatus } = deps;
+  const { store, view, setStatus } = deps;
 
   /** 保存の失敗を画面に出す。他のアプリが開いているらしいときは、対処を添える */
   const reportSaveError = (err: unknown): void => {
@@ -106,7 +106,7 @@ export function createFileCommands(deps: FileCommandsDeps): FileCommands {
   /** 現在の図を、画像として保存する(SVG または PNG)。文字はテキストとして出力するので、PowerPoint にも貼れる */
   async function exportImage(kind: 'svg' | 'png'): Promise<void> {
     try {
-      const page = store.doc.pages[0];
+      const page = store.page;
       // 選択の枠(ハンドル)は出力に含まれない。経路だけを画面から受け取り、残りはモデルから描く
       // 折り返しは、画面と同じフォントで文字幅を実測して決める
       const ctx = document.createElement('canvas').getContext('2d');
@@ -115,7 +115,7 @@ export function createFileCommands(deps: FileCommandsDeps): FileCommands {
         ctx.font = `${bold ? 'bold 12px' : '11px'} "Yu Gothic UI", "Meiryo", sans-serif`;
         return ctx.measureText(text).width;
       };
-      const svg = buildSvg(store.doc, pageId, {
+      const svg = buildSvg(store.doc, page.id, {
         theme: themeFor(deps.getTheme()),
         measureText,
         edgePoints: view.getEdgePoints(),
@@ -150,8 +150,9 @@ export function createFileCommands(deps: FileCommandsDeps): FileCommands {
       return;
     }
     store.replace(result.doc);
-    const page = store.doc.pages[0];
-    setStatus('ok', t('status.loaded', { nodes: page.nodes.length, edges: page.edges.length }));
+    const pages = result.doc.pages;
+    const sum = (count: (p: (typeof pages)[number]) => number) => pages.reduce((n, p) => n + count(p), 0);
+    setStatus('ok', t('status.loaded', { nodes: sum((p) => p.nodes.length), edges: sum((p) => p.edges.length) }));
   }
 
   return { confirmDiscard, save, exportCsv, exportCableCsv, exportImage, openFile };

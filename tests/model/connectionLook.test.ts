@@ -57,7 +57,7 @@ function docWith(edges: [string, string, string, string][]): DiagramDocument {
 describe('planConnectionColors', () => {
   it('SWのポートは、つながる先のサブの色になる(PC側から引いても同じ)', () => {
     const doc = docWith([['a', 'g-1', 'sw', 'g-1'], ['sw', 'g-2', 'b', 'g-1']]);
-    const plan = planConnectionColors(doc, doc.pages[0].edges);
+    const plan = planConnectionColors(doc, doc.pages[0]);
     expect(plan.lineSignal.get('e0')).toBe('CTRL');
     expect(plan.lineSignal.get('e1')).toBe('DANTE');
     expect(plan.portSignal.get('sw/g-1')).toBe('CTRL');
@@ -67,12 +67,12 @@ describe('planConnectionColors', () => {
 
   it('1つのポートに色の違う線が複数あるときは、ポートの色を合わせない', () => {
     const doc = docWith([['a', 'g-1', 'sw', 'g-1'], ['sw', 'g-1', 'b', 'g-1']]);
-    const plan = planConnectionColors(doc, doc.pages[0].edges);
+    const plan = planConnectionColors(doc, doc.pages[0]);
     expect(plan.portSignal.has('sw/g-1')).toBe(false);
   });
 
   it('未接続のポートは含まれない', () => {
     const doc = docWith([['a', 'g-1', 'sw', 'g-1']]);
-    expect(planConnectionColors(doc, doc.pages[0].edges).portSignal.has('sw/g-4')).toBe(false);
+    expect(planConnectionColors(doc, doc.pages[0]).portSignal.has('sw/g-4')).toBe(false);
   });
 });

@@ -27,7 +27,7 @@ export interface ConnectMenuPlan {
  */
 export function planConnectMenu(doc: DiagramDocument, pageId: string, from: PortRef): ConnectMenuPlan {
   const page = getPage(doc, pageId);
-  const start = findPortByRef(doc, from);
+  const start = findPortByRef(doc, pageId, from);
   if (!page || !start) return { reason: 'no-candidate', groups: [] };
 
   const same = (a: PortRef, b: PortRef) => a.nodeId === b.nodeId && a.portId === b.portId;
@@ -41,7 +41,7 @@ export function planConnectMenu(doc: DiagramDocument, pageId: string, from: Port
   for (const node of nodes) {
     const targets = refs
       .filter((r) => r.nodeId === node.id)
-      .map((ref) => ({ ref, port: findPortByRef(doc, ref)! }))
+      .map((ref) => ({ ref, port: findPortByRef(doc, pageId, ref)! }))
       .filter((x) => !connectionIssues(start, x.port, doc.signalTypes).includes('direction-mismatch'));
     if (targets.length > 0) groups.push({ nodeId: node.id, nodeLabel: node.label, targets });
   }
@@ -75,7 +75,7 @@ export interface BulkConnectMenuPlan {
  */
 export function planBulkConnectMenu(doc: DiagramDocument, pageId: string, selected: readonly PortRef[]): BulkConnectMenuPlan {
   const page = getPage(doc, pageId);
-  const sources = selected.map((r) => findPortByRef(doc, r)).filter((p) => p !== undefined);
+  const sources = selected.map((r) => findPortByRef(doc, pageId, r)).filter((p) => p !== undefined);
   if (!page || sources.length === 0) return { reason: 'no-candidate', groups: [] };
 
   const signals = new Set(sources.map((p) => rootSignalId(doc.signalTypes, p.signalType)));
@@ -104,6 +104,6 @@ export function planBulkConnectMenu(doc: DiagramDocument, pageId: string, select
 /** 機器内の、落とし先を指定するための一覧(開いたときに求める)。1本もつながらない落とし先は除く */
 export function bulkOptions(doc: DiagramDocument, pageId: string, selected: readonly PortRef[], drops: readonly PortRef[]): BulkOption[] {
   return drops
-    .map((drop) => ({ drop, port: findPortByRef(doc, drop)!, plan: planBulkConnect(doc, pageId, selected, drop) }))
+    .map((drop) => ({ drop, port: findPortByRef(doc, pageId, drop)!, plan: planBulkConnect(doc, pageId, selected, drop) }))
     .filter((o) => o.plan.pairs.length > 0);
 }

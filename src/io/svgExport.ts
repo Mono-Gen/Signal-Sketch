@@ -244,7 +244,7 @@ export function buildSvg(doc: DiagramDocument, pageId: string, opts: SvgExportOp
   const th = opts.theme ?? FLAT_THEME;
   const w = page.size.w;
   const h = page.size.h + LEGEND_HEIGHT;
-  const look = buildLookContext(doc, page.edges, th);
+  const look = buildLookContext(doc, page, th);
 
   const frames = page.groups.map(
     (g) =>

@@ -26,7 +26,7 @@ export interface CsvImportDeps {
  * 責任: 読み込みの流れ(ファイル → 検証 → 確認 → 追加)。対象外: CSVの解析(io/csvImport)・配置(model/importDevices)。
  */
 export function createCsvImport(deps: CsvImportDeps): (file: File) => Promise<void> {
-  const { store, pageId, apply, setStatus } = deps;
+  const { store, apply, setStatus } = deps;
 
   return async function importCsv(file: File): Promise<void> {
     if (file.size > MAX_CSV_BYTES) {
@@ -53,6 +53,7 @@ export function createCsvImport(deps: CsvImportDeps): (file: File) => Promise<vo
       },
     };
     const probeDoc = structuredClone(store.doc);
+    const pageId = deps.pageId; // 読み込みを終えた時点で表示しているページへ追加する
     const probe = importDevices(pageId, parsed.rows, options)(probeDoc);
     if (!probe.ok) {
       setStatus('error', errorText(probe));

@@ -21,8 +21,8 @@ export function getNodePorts(doc: DiagramDocument, node: DiagramNode): Port[] {
 }
 
 /** 接続の端(機器ID+ポートID)が指すポート。1ページ目の機器から探す。無ければ undefined */
-export function findPortByRef(doc: DiagramDocument, ref: PortRef): Port | undefined {
-  const node = doc.pages[0].nodes.find((n) => n.id === ref.nodeId);
+export function findPortByRef(doc: DiagramDocument, pageId: string, ref: PortRef): Port | undefined {
+  const node = getPage(doc, pageId)?.nodes.find((n) => n.id === ref.nodeId);
   return node ? getNodePorts(doc, node).find((p) => p.id === ref.portId) : undefined;
 }
 

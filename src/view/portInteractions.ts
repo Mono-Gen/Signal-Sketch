@@ -140,7 +140,7 @@ export class PortInteractions {
   }
 
   private get pageId() {
-    return this.doc.pages[0].id;
+    return this.host.store.pageId;
   }
 
   // ---------------------------------------------------------------------------
@@ -166,7 +166,7 @@ export class PortInteractions {
    * 状態表示には通知しない: 直前の失敗の理由を、選択中のヒントで上書きしないため。
    */
   private restoreSelection(refs: readonly PortRef[]): void {
-    this.selection = refs.filter((r) => findPortByRef(this.doc, r) !== undefined);
+    this.selection = refs.filter((r) => findPortByRef(this.doc, this.pageId, r) !== undefined);
     this.refresh();
   }
 
@@ -220,7 +220,7 @@ export class PortInteractions {
 
   /** ポート中心の、コンテナ内の画面座標 */
   private portScreenPoint(ref: PortRef): { x: number; y: number } | undefined {
-    const node = this.doc.pages[0].nodes.find((n) => n.id === ref.nodeId);
+    const node = this.host.store.page.nodes.find((n) => n.id === ref.nodeId);
     const pl = node ? layoutNodePorts(this.doc, node).find((p) => p.portId === ref.portId) : undefined;
     return node && pl ? this.host.graphToScreen({ x: node.x + pl.x, y: node.y + pl.y }) : undefined;
   }
@@ -284,7 +284,7 @@ export class PortInteractions {
   private drawHover(el: (name: string, attrs: Record<string, string | number>) => Element, r: number): void {
     if (!this.hoverPort || this.candidates) return;
     const pt = this.portScreenPoint(this.hoverPort);
-    const port = findPortByRef(this.doc, this.hoverPort);
+    const port = findPortByRef(this.doc, this.pageId, this.hoverPort);
     const color = signalColor(this.host.getTheme(), this.doc.signalTypes.find((x) => x.id === port?.signalType)?.color ?? '#888888');
     if (pt) el('circle', { cx: pt.x, cy: pt.y, r: r * 0.85, fill: color, 'fill-opacity': 0.25, stroke: color, 'stroke-width': 1.5 });
   }

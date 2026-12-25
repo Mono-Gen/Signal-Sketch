@@ -33,7 +33,7 @@ export interface PanelContext {
   /** 現在の確認事項(図から計算したもの) */
   getDiagnostics(): Diagnostic[];
   /** 確認事項の項目から、該当の接続を選択する */
-  selectEdge(edgeId: string): void;
+  selectEdge(pageId: string, edgeId: string): void;
   /** 図が丸ごと入れ替わった(新規・読込)回数。画像の取り込みのような時間のかかる処理が、始めた図のままかの確認に使う */
   getEpoch(): number;
   /** 操作の結果を状態表示へ出す */
@@ -327,21 +327,23 @@ export class PropertiesPanel {
       return section;
     }
     section.append(el('p', { className: 'hint', text: t('check.legend') }));
-    const page = getPage(doc, this.ctx.pageId);
-    const where = (ref: { nodeId: string; portId: string }) => {
-      const node = page?.nodes.find((n) => n.id === ref.nodeId);
+    // 確認事項は全ページぶん出る。機器は、指摘のあるページから引く
+    const nodesOf = (pageId: string) => getPage(doc, pageId)?.nodes ?? [];
+    const where = (pageId: string, ref: { nodeId: string; portId: string }) => {
+      const node = nodesOf(pageId).find((n) => n.id === ref.nodeId);
       const port = node ? getNodePorts(doc, node).find((p) => p.id === ref.portId) : undefined;
       return `${node?.label ?? ref.nodeId} ${port?.label ?? ref.portId}`;
     };
-    const signalLabel = (ref: { nodeId: string; portId: string }) => {
-      const node = page?.nodes.find((n) => n.id === ref.nodeId);
+    const signalLabel = (pageId: string, ref: { nodeId: string; portId: string }) => {
+      const node = nodesOf(pageId).find((n) => n.id === ref.nodeId);
       const sig = node ? getNodePorts(doc, node).find((p) => p.id === ref.portId)?.signalType : undefined;
       return doc.signalTypes.find((s) => s.id === sig)?.label ?? sig ?? '?';
     };
+    const pagePrefix = (pageId: string) => (doc.pages.length > 1 ? `[${getPage(doc, pageId)?.name ?? pageId}] ` : '');
     for (const d of items) {
       const message =
         d.code === 'signal-mismatch'
-          ? t('check.signalMismatch', { a: signalLabel(d.from), b: signalLabel(d.to) })
+          ? t('check.signalMismatch', { a: signalLabel(d.pageId, d.from), b: signalLabel(d.pageId, d.to) })
           : d.code === 'direction-mismatch'
             ? t('check.directionMismatch')
             : t('check.broken');
@@ -350,9 +352,9 @@ export class PropertiesPanel {
         el('button', {
           className: `check-item ${d.severity}`,
           attrs: { type: 'button', 'data-check': d.key },
-          on: { click: () => this.ctx.selectEdge(d.edgeId) },
+          on: { click: () => this.ctx.selectEdge(d.pageId, d.edgeId) },
         }, [
-          el('span', { className: 'check-head', text: `${icon} ${where(d.from)} ↔ ${where(d.to)}` }),
+          el('span', { className: 'check-head', text: `${icon} ${pagePrefix(d.pageId)}${where(d.pageId, d.from)} ↔ ${where(d.pageId, d.to)}` }),
           el('span', { className: 'check-msg', text: message }),
         ]),
       );
@@ -588,11 +590,12 @@ export class PropertiesPanel {
 
   /** 名前を確認して、選択中の1台を「この図の機器」へ登録する */
   private async registerDevice(nodeId: string): Promise<void> {
-    const node = getPage(this.ctx.getDoc(), this.ctx.pageId)?.nodes.find((candidate) => candidate.id === nodeId);
+    const pageId = this.ctx.pageId; // 名前を聞いている間にページが変わっても、同じIDの別の機器を登録しない
+    const node = getPage(this.ctx.getDoc(), pageId)?.nodes.find((candidate) => candidate.id === nodeId);
     if (!node) return;
     const name = await askRegistrationName(node.label);
     if (!name) return;
-    if (this.ctx.apply(registerTemplate(this.ctx.pageId, nodeId, name)).ok) {
+    if (this.ctx.apply(registerTemplate(pageId, nodeId, name)).ok) {
       this.ctx.setStatus('ok', t('status.deviceRegistered'));
     }
   }
@@ -603,6 +606,7 @@ export class PropertiesPanel {
   private async setImage(nodeIds: readonly string[], file: File): Promise<void> {
     const request = ++this.imageRequest;
     const epoch = this.ctx.getEpoch();
+    const pageId = this.ctx.pageId; // 取り込み中にページを切り替えても、始めたページの機器に付ける
     const prepared = await prepareImage(file);
     // 取り込みの間に、新しい取り込みを始めた・図が入れ替わった(新規・開く)ときは、この結果は使わない(別の図の同じIDの機器に付けないため)
     if (request !== this.imageRequest || epoch !== this.ctx.getEpoch()) return;
@@ -610,7 +614,7 @@ export class PropertiesPanel {
       this.ctx.setStatus('error', t(`error.image.${prepared.error}` as MessageKey));
       return;
     }
-    if (this.ctx.apply(setNodesImage(this.ctx.pageId, nodeIds, prepared.image)).ok) {
+    if (this.ctx.apply(setNodesImage(pageId, nodeIds, prepared.image)).ok) {
       this.ctx.setStatus('ok', nodeIds.length > 1 ? t('status.imageSetMany', { count: nodeIds.length }) : t('status.imageSet'));
     }
   }
