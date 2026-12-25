@@ -71,11 +71,11 @@ If the devices do not fit, you can enlarge the page (the drawing area). With not
 - With two or more devices selected, **Change together** in the panel sets the **name, model, quantity, width and height** of all of them at once. A field shows the shared value when all selected devices agree, and is blank (with a faint "Mixed values") when they differ. **Only the fields you edit** are applied; the rest stay as they are. It also works on a mix of device types. One Undo reverts all of them. Clearing the quantity field means "leave unchanged" (to remove the quantity mark, select the devices one by one).
 - When the selected devices have **exactly the same port layout**, the Ports section also applies to all of them at once (signal, direction, side, count, connections, prefix, adding and removing groups). If you mix devices with different layouts, they cannot be changed together, so select devices with the same layout. If some lines would be removed, you are asked to confirm first.
 - With two or more devices selected, the right panel shows **Align / distribute** buttons. **Align left, Center horizontally, Align right, Align top, Center vertically, Align bottom** line the devices up with the rectangle that surrounds the whole selection. **Space evenly (horizontal / vertical)** needs three or more devices: the two outermost devices stay put and the gaps between devices are made equal. When grid snap is on, the resulting positions are rounded to the grid (centering and even spacing can be off by up to half a grid step). Frames are not moved. One Undo reverts the change.
-- Shift + drag on an empty spot selects **ports** instead of devices (see "Connect many ports at once").
+- **Dragging with the right button** selects **ports** instead of devices. Shift + drag on an empty spot does the same (see "Connecting many ports at once").
 
 ### Right-click menu
 
-Right-click on the diagram to open a menu with the actions available at that spot (the same actions as the shortcuts and the panel buttons).
+Right-click on the diagram to open a menu with the actions available at that spot (the same actions as the shortcuts and the panel buttons). If you move while holding the right button, no menu opens and you draw a port selection box instead.
 
 - **On a device, frame or line**: Copy, Duplicate, Delete. With two or more devices selected, Align and Space evenly are also shown (Space evenly needs three or more devices). Right-clicking something that is not selected selects just that item first; right-clicking something that is already selected (even among several) keeps the selection.
 - **On an empty spot**: Paste (when something has been copied) and Select all.
@@ -134,7 +134,7 @@ Select a device and the "Ports" section lists its port **groups**. Each group ha
 - When you change the **direction** of a group on the left or right side, its position follows: **Input moves it to the left, Output to the right**. Input-output keeps the current side, and groups on the top or bottom side stay where they are. Ports you moved one by one (Shift+drag) also stay where you put them.
 - A port marker is hollow when free and filled with the signal color when connected (when signals of the same family are connected, the line and both ports take the sub-signal's color; connections between different families keep each port's own color). **Hover** over a port to see its name.
 - **Move a single port**: hold Shift and drag the port. It is placed on the nearest side at a grid position. It cannot be placed where another port already is. "Reset port positions to automatic" in the panel undoes this.
-- **Move several ports together**: select ports by Shift+dragging a box from an empty spot (step 1 of "Connect many ports at once"), then keep Shift held and drag one of the selected ports. The selected ports move together, **keeping their spacing and order** (the port you grab goes where you drop it). Drop on another side to move them all to that side.
+- **Move several ports together**: select ports by right-dragging a box (or Shift+dragging from an empty spot) (step 1 of "Connect many ports at once"), then keep Shift held and drag one of the selected ports. The selected ports move together, **keeping their spacing and order** (the port you grab goes where you drop it). Drop on another side to move them all to that side.
   - This works only when the selected ports are on **the same side of the same device**. If they span devices or sides, or span the inner rows a side wraps into when its ports do not fit in one row, only the port you grab moves.
   - If you drop past the end of a side, the ports are pulled back inside it, keeping their spacing. If any of them would land on another port, or they do not fit on the side, none of them moves. The selection stays, so you can try another spot without selecting them again.
   - One Undo puts them all back.
@@ -158,7 +158,7 @@ Select a device and the "Ports" section lists its port **groups**. Each group ha
 
 Connect devices with several units, or devices with a row of identical ports (such as a switch), in a single operation.
 
-1. **Hold Shift and drag** from an empty spot (inside a frame is fine too) to draw a box. Ports the box touches are selected (orange rings), even across devices.
+1. **Drag with the right button** to draw a box. Ports the box touches are selected (orange rings), even across devices. You can drag in any direction and start on a device or a frame (group). **Holding Shift and dragging** with the left button from an empty spot (inside a frame is fine too) does the same, which helps on a touchpad where right-dragging is awkward.
 2. **Drag any one of the selected ports** and drop it on the port you want to connect to.
 3. The selected ports are connected **one-to-one, in order** (top to bottom, left to right), starting at the port you dropped on. The destinations are the free ports of the same port group on the same device, from the drop target onward.
 4. While dragging, pairs to be connected are shown as dashed lines, and ports that cannot be connected get a red ring with a cross. The message at the top right shows how many will be connected.
@@ -269,7 +269,7 @@ Create a first draft of a diagram (devices and frames) from a quote or an equipm
 | Drag (a device handle, with a single device selected) | Resize it |
 | Shift+drag (a device handle) | Resize a device with an image to fit the image's aspect ratio |
 | Shift+drag (a port) | Move the port's position (ports selected with a box on the same side of one device move together) |
-| Shift+drag (an empty spot) | Select the ports inside the box (then drag them to connect at once) |
+| Right-drag, or Shift+drag (an empty spot) | Select the ports inside the box (then drag them to connect at once) |
 | Esc | Clear the port selection / cancel while dragging |
 | Tab | Next field in the panel (commits the value and moves on) |
 

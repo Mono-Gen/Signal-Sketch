@@ -8,6 +8,7 @@ import { frameOfNode } from '../model/frames';
 import { findPortByRef, getPage, layoutNodePorts } from '../model/query';
 import type { PortRef, Side } from '../model/types';
 import type { DocumentStore } from '../state/store';
+import { RightButtonGesture } from './rightButtonGesture';
 import { signalColor } from './theme';
 import type { Theme } from './theme';
 
@@ -114,6 +115,8 @@ export class PortInteractions {
   private candidateFrom: PortRef | null = null;
   /** マウスを合わせているポート(少し大きく見せる) */
   private hoverPort: PortRef | null = null;
+  /** 右ボタンの操作(右クリックのメニューと、右ドラッグの枠選択の区別) */
+  private readonly rightButton = new RightButtonGesture();
 
   /**
    * 捕捉段階のリスナーは登録順に動く。ポート移動 → 枠選択・一括接続 → ホバーの順を保つこと
@@ -123,6 +126,7 @@ export class PortInteractions {
     private readonly host: PortInteractionHost,
     private readonly callbacks: PortInteractionCallbacks,
   ) {
+    this.installRightDragSelect();
     this.installPortMove();
     this.installBulkSelect();
     this.installHover();
@@ -443,36 +447,114 @@ export class PortInteractions {
   private startBand(ev: PointerEvent): void {
     this.host.clearGraphSelection();
     this.clearPortSelection(false);
-    const origin = this.host.clientToGraph(ev.clientX, ev.clientY);
-    const box = document.createElement('div');
-    box.style.cssText = `position:absolute;border:1.5px dashed ${this.host.getTheme().selection};background:${this.host.getTheme().marqueeFill};pointer-events:none;z-index:10`;
-    this.host.container.append(box);
-    const move = (e: PointerEvent) => {
-      const a = this.host.graphToScreen(origin);
-      const b = this.host.graphToScreen(this.host.clientToGraph(e.clientX, e.clientY));
-      Object.assign(box.style, { left: `${Math.min(a.x, b.x)}px`, top: `${Math.min(a.y, b.y)}px`, width: `${Math.abs(a.x - b.x)}px`, height: `${Math.abs(a.y - b.y)}px` });
-    };
+    const band = this.createBand(this.host.clientToGraph(ev.clientX, ev.clientY));
     trackDrag(
       {
-        move,
+        move: band.update,
         end: (e) => {
-          box.remove();
-          if (!e) return;
-          const end = this.host.clientToGraph(e.clientX, e.clientY);
-          // ほぼ動かさなかったときは、枠を引いたことにしない(選択の解除だけ)
-          if (Math.hypot(end.x - origin.x, end.y - origin.y) * this.host.getZoom() < MIN_BAND_PX) {
-            this.callbacks.onPortsSelected(0);
-            return;
-          }
-          const marker = this.doc.grid.size * this.host.getTheme().markerRatio + 2;
-          this.selection = portsInRect(this.doc, this.pageId, { x1: origin.x, y1: origin.y, x2: end.x, y2: end.y }, marker);
-          this.refresh();
-          this.callbacks.onPortsSelected(this.selection.length);
+          band.remove();
+          if (e) this.selectPortsIn(band.origin, this.host.clientToGraph(e.clientX, e.clientY));
         },
       },
       true,
     );
-    move(ev);
+    band.update(ev);
+  }
+
+  /** ポート選択の枠(origin は図の座標) */
+  private createBand(origin: { x: number; y: number }) {
+    const box = document.createElement('div');
+    box.style.cssText = `position:absolute;border:1.5px dashed ${this.host.getTheme().selection};background:${this.host.getTheme().marqueeFill};pointer-events:none;z-index:10`;
+    this.host.container.append(box);
+    return {
+      origin,
+      update: (e: PointerEvent) => {
+        const a = this.host.graphToScreen(origin);
+        const b = this.host.graphToScreen(this.host.clientToGraph(e.clientX, e.clientY));
+        Object.assign(box.style, { left: `${Math.min(a.x, b.x)}px`, top: `${Math.min(a.y, b.y)}px`, width: `${Math.abs(a.x - b.x)}px`, height: `${Math.abs(a.y - b.y)}px` });
+      },
+      remove: () => box.remove(),
+    };
+  }
+
+  /** 枠に触れたポートを選ぶ(座標は図の座標) */
+  private selectPortsIn(origin: { x: number; y: number }, end: { x: number; y: number }): void {
+    // ほぼ動かさなかったときは、枠を引いたことにしない(選択の解除だけ)
+    if (Math.hypot(end.x - origin.x, end.y - origin.y) * this.host.getZoom() < MIN_BAND_PX) {
+      this.callbacks.onPortsSelected(0);
+      return;
+    }
+    const marker = this.doc.grid.size * this.host.getTheme().markerRatio + 2;
+    this.selection = portsInRect(this.doc, this.pageId, { x1: origin.x, y1: origin.y, x2: end.x, y2: end.y }, marker);
+    this.refresh();
+    this.callbacks.onPortsSelected(this.selection.length);
+  }
+
+  /**
+   * 右ドラッグで枠を引き、触れたポートを選ぶ(向きは問わない。機器や枠の上からも始められる)。
+   * 動かさずに離せば右クリックで、メニューはアプリ側(ui/contextMenu)が出す。
+   * 右ボタンの押下は maxGraph へ渡さない(接続や移動、選択の変更を起こさないため)。
+   */
+  private installRightDragSelect(): void {
+    const c = this.host.container;
+    const gesture = this.rightButton;
+    /** 出し直すメニューのイベント。これは抑止しない */
+    let replay: MouseEvent | null = null;
+
+    document.addEventListener('pointerdown', () => gesture.reset(), true);
+    document.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.key === 'ContextMenu' || e.key === 'F10') gesture.reset();
+      },
+      true,
+    );
+    // 図の外で離した場合も、ブラウザ標準のメニューを出さないように、文書全体で受け取る
+    document.addEventListener(
+      'contextmenu',
+      (e) => {
+        if (e === replay || !gesture.holdMenu()) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      },
+      true,
+    );
+
+    c.addEventListener(
+      'pointerdown',
+      (ev) => {
+        if (ev.button !== 2) return;
+        ev.stopPropagation();
+        gesture.press(ev.clientX, ev.clientY);
+        const origin = this.host.clientToGraph(ev.clientX, ev.clientY);
+        const target = ev.target ?? c;
+        let band: ReturnType<PortInteractions['createBand']> | null = null;
+        const update = (e: PointerEvent) => {
+          if (gesture.move(e.clientX, e.clientY)) {
+            this.host.clearGraphSelection();
+            this.clearPortSelection(false);
+            band = this.createBand(origin);
+          }
+          band?.update(e);
+        };
+        trackDrag(
+          {
+            move: update,
+            end: (e) => {
+              if (e) update(e);
+              band?.remove();
+              if (e && gesture.isDrag) this.selectPortsIn(origin, this.host.clientToGraph(e.clientX, e.clientY));
+              if (!gesture.release(e === null)) return;
+              replay = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, clientX: ev.clientX, clientY: ev.clientY });
+              target.dispatchEvent(replay);
+              replay = null;
+            },
+          },
+          true,
+        );
+      },
+      true,
+    );
   }
 
   /** 選んだポートのどれかをドラッグして、別のポートに落とす。ドラッグ中は、つなぐ組と、つなげない選択側を示す */
