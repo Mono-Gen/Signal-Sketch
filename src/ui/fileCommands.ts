@@ -67,7 +67,8 @@ export function createFileCommands(deps: FileCommandsDeps): FileCommands {
       ports: t('csv.ports'),
       place: t('csv.place'),
       info: t('csv.info'),
-    });
+      status: t('csv.status'),
+    }, (status) => t(`status.node.${status}`));
     try {
       const outcome = await saveTextFile(CSV_BOM + csv, 'devices.csv', CSV_FORMAT);
       if (outcome !== 'cancelled') setStatus('ok', t('status.csvExported'));
@@ -124,6 +125,7 @@ export function createFileCommands(deps: FileCommandsDeps): FileCommands {
         edgePoints: view.getEdgePoints(),
         countText: (count) => t('node.count', { count }),
         legendTitle: t('legend.title'),
+        statusText: (status) => t(`status.node.${status}`),
       });
       const outcome =
         kind === 'svg'

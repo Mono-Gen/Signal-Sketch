@@ -10,6 +10,7 @@ export type MenuCommand =
   | { type: 'delete' }
   | { type: 'paste' }
   | { type: 'selectAll' }
+  | { type: 'resetTags' }
   | { type: 'align'; mode: AlignMode }
   | { type: 'distribute'; axis: DistributeAxis };
 
@@ -32,6 +33,8 @@ export interface MenuContext {
   selected: { nodes: number; frames: number; edges: number; notes?: number };
   /** 貼り付ける内容があるか */
   canPaste: boolean;
+  /** 選んだ中に、手で動かしたページ跨ぎの札があるか(無ければ項目を出さない) */
+  movedTags?: boolean;
   /** 修飾キーの表記(Windows は「Ctrl」、Mac は「⌘」) */
   modKey: string;
 }
@@ -67,6 +70,8 @@ export function buildMenuItems(ctx: MenuContext): MenuItem[] {
     { kind: 'item', command: { type: 'duplicate' }, labelKey: 'menu.duplicate', shortcut: key('D'), disabled: !copyable, reasonKey: 'status.nothingToCopy' },
     { kind: 'item', command: { type: 'delete' }, labelKey: 'menu.delete', shortcut: 'Delete' },
   ];
+
+  if (ctx.movedTags) items.push({ kind: 'item', command: { type: 'resetTags' }, labelKey: 'menu.resetTags' });
 
   if (nodes >= MIN_ALIGN_COUNT) {
     items.push(SEPARATOR);

@@ -292,3 +292,11 @@ Create a first draft of a diagram (devices and frames) from a quote or an equipm
 - While dragging a frame, the devices inside do not follow; they all move when you drop it.
 - Firefox and Safari have not been checked.
 - There is no direct .pptx export. Paste the SVG export instead.
+
+## Moving cross-page tags
+
+Drag a cross-page tag, or move it with the arrow keys. The position is kept relative to the port, so the tag follows its device. Right-click and choose "Reset tag position" to restore the automatic position.
+
+## Existing, new and removed devices
+
+Select one or more devices and change "Status" in the right panel. New devices get a red outline and a "New" mark; devices to be removed get a dashed red outline, a cross and a "Remove" mark. Lines connected to them are unchanged. The device list CSV adds a status column when any device is new or removed, and the column is read back on import.

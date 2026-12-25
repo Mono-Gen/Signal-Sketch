@@ -1,5 +1,7 @@
 import { dictionaries } from '../i18n';
 import type { MessageKey } from '../i18n';
+import { NODE_STATUSES } from '../model/nodeStatus';
+import type { NodeStatus } from '../model/types';
 import { exceedsPortLimit, MAX_UNITS } from '../model/ports';
 import { PRESETS, switchPortGroups, VARIABLE_PORT_PRESET_ID } from '../model/presets';
 
@@ -7,9 +9,9 @@ import { PRESETS, switchPortGroups, VARIABLE_PORT_PRESET_ID } from '../model/pre
 // 見出しは、書き出しと同じ正式な名前(日本語または英語)だけを受け付ける。別名・表記の揺れは受け付けない
 // (黙って無視される列ができ、型番が空の機器が静かに作られる、といった失敗を防ぐため)。
 
-export type DeviceCsvField = 'name' | 'model' | 'quantity' | 'kind' | 'ports' | 'place' | 'info';
+export type DeviceCsvField = 'name' | 'model' | 'quantity' | 'kind' | 'ports' | 'place' | 'info' | 'status';
 
-const FIELDS: readonly DeviceCsvField[] = ['name', 'model', 'quantity', 'kind', 'ports', 'place', 'info'];
+const FIELDS: readonly DeviceCsvField[] = ['name', 'model', 'quantity', 'kind', 'ports', 'place', 'info', 'status'];
 
 /** 見出しの辞書キー(書き出しと同じ辞書。見出しの正本はi18nの辞書1か所) */
 const HEADER_KEY: Record<DeviceCsvField, MessageKey> = {
@@ -20,6 +22,7 @@ const HEADER_KEY: Record<DeviceCsvField, MessageKey> = {
   ports: 'csv.ports',
   place: 'csv.place',
   info: 'csv.info',
+  status: 'csv.status',
 };
 
 /** CSVとして読み込むファイルの上限(バイト)。通常の機器表は数十KB。極端に大きなファイルで、メモリを使い切らないための上限 */
@@ -171,6 +174,8 @@ export interface DeviceRow {
   place: string;
   /** 情報欄(指定があるときだけ) */
   info?: string;
+  /** 区分(新設・撤去のときだけ) */
+  status?: NodeStatus;
   /** スイッチの行で「ポート数」が指定されていれば、そのLANポート数(1以上)。ほかの種類・未指定・0のときは無し */
   ports?: number;
 }
@@ -307,7 +312,8 @@ export function parseDeviceCsv(text: string): DeviceCsvResult {
         continue;
       }
     }
-    rows.push({ line: r.line, name, model: cellOf(r, 'model'), quantity, presetId, kindText, place: cellOf(r, 'place'), ...(cellOf(r, 'info') !== '' ? { info: cellOf(r, 'info') } : {}), ...(portsCount > 0 ? { ports: portsCount } : {}) });
+    const status = NODE_STATUSES.find((s) => [dictionaries.ja[`status.node.${s}`], dictionaries.en[`status.node.${s}`]].includes(cellOf(r, 'status')));
+    rows.push({ ...(status ? { status } : {}), line: r.line, name, model: cellOf(r, 'model'), quantity, presetId, kindText, place: cellOf(r, 'place'), ...(cellOf(r, 'info') !== '' ? { info: cellOf(r, 'info') } : {}), ...(portsCount > 0 ? { ports: portsCount } : {}) });
   }
   if (errors.length > 0) return { ok: false, errors };
   if (extraRows > 0) warnings.push({ code: 'extra-cells', line: extraFirstLine, rows: extraRows });

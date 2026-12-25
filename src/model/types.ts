@@ -57,6 +57,8 @@ export interface DeviceTemplate {
   portGroups: PortGroup[];
 }
 
+export type NodeStatus = 'new' | 'removed';
+
 export interface DiagramNode {
   id: string;
   templateId: string;
@@ -73,6 +75,8 @@ export interface DiagramNode {
   /** 機器の中に表示する画像(図の assets の ID)。なければ、種類ごとの小さなアイコンを出す */
   imageId?: string;
   note?: string;
+  /** 改修工事の区分。省略は既設 */
+  status?: NodeStatus;
   /** 機器ごとにテンプレートと別のポート構成にする場合 */
   portGroupsOverride?: PortGroup[];
   /**
@@ -111,6 +115,9 @@ export interface DiagramLink {
   id: string;
   from: LinkEnd;
   to: LinkEnd;
+  /** 手で動かした札の位置(ポートの中心から札の左上まで)。省略は自動配置 */
+  fromTag?: { x: number; y: number };
+  toTag?: { x: number; y: number };
 }
 
 export interface DiagramGroup {

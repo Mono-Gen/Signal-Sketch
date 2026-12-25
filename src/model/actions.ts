@@ -463,7 +463,7 @@ export function validGroups(doc: DiagramDocument, groups: readonly PortGroup[]):
 /** ポート・名称・型番が収まる、機器の最小の大きさ(グリッドの倍数) */
 export function minNodeSize(node: DiagramNode, doc: DiagramDocument): { w: number; h: number } {
   const groups = node.portGroupsOverride ?? getTemplate(doc, node.templateId)?.portGroups ?? [];
-  return autoNodeSize({ groups, label: node.label, model: node.model, grid: doc.grid.size, units: node.count, portLabels: node.showPortLabels === true, info: infoLines(node.note) });
+  return autoNodeSize({ groups, label: node.label, model: node.model, grid: doc.grid.size, units: node.count, portLabels: node.showPortLabels === true, info: infoLines(node.note), status: node.status !== undefined });
 }
 
 function growToFit(node: DiagramNode, doc: DiagramDocument): void {

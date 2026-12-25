@@ -1,5 +1,6 @@
 import { imageBox, isImageDataUri } from '../model/images';
 import { INFO_LINE_HEIGHT } from '../model/info';
+import { STATUS_COLOR } from '../model/nodeStatus';
 import { getNodePorts, headerShift, infoBand, layoutNodePorts } from '../model/query';
 import { estimateTextWidth } from '../model/nodeSize';
 import { PORT_LABEL_SIZE } from '../model/portMarker';
@@ -8,7 +9,7 @@ import { DASH_PATTERN, lineStyleOf } from '../model/lineStyle';
 import { layoutLinkTags } from '../model/linkTags';
 import { DEFAULT_NOTE_FONT } from '../model/notes';
 import { orderedSignalTypes } from '../model/signalActions';
-import type { DiagramDocument, DiagramNode, DiagramNote, SignalType } from '../model/types';
+import type { DiagramDocument, DiagramNode, DiagramNote, NodeStatus, SignalType } from '../model/types';
 import { escapeHtml } from '../util/escapeHtml';
 import { iconSvgGroup } from '../view/icons';
 import { buildLookContext, edgeLook, portLook } from '../view/portLook';
@@ -35,6 +36,8 @@ export interface SvgExportOptions {
   /** 台数表記(例: ×4台)。表示言語に依存するため、呼び出し側が渡す */
   countText: (count: number) => string;
   legendTitle: string;
+  /** 区分(新設・撤去)の表示名。表示言語に依存するため、呼び出し側が渡す */
+  statusText?: (status: NodeStatus) => string;
   /** 文字幅の測定(折り返し用)。省略時は見積もり。ブラウザでは canvas で実測した関数を渡す */
   measureText?: (text: string, bold: boolean) => number;
   theme?: Theme;
@@ -136,7 +139,7 @@ function nodeSvg(doc: DiagramDocument, n: DiagramNode, index: number, look: Look
       : `<rect x="${num(n.x)}" y="${num(n.y)}" width="${num(n.w)}" height="${num(n.h)}" rx="${shape === 'roundRect' ? 6 : 0}"`;
   const parts = [
     `<clipPath id="${clipId}"><rect x="${num(n.x)}" y="${num(n.y)}" width="${num(n.w)}" height="${num(n.h)}"/></clipPath>`,
-    `${body} fill="${th.nodeFill}" stroke="${th.nodeStroke}" stroke-width="${th.nodeStrokeWidth}"/>`,
+    `${body} fill="${th.nodeFill}" stroke="${n.status ? STATUS_COLOR : th.nodeStroke}" stroke-width="${n.status ? th.nodeStrokeWidth + 0.6 : th.nodeStrokeWidth}"${n.status === 'removed' ? ' stroke-dasharray="6 4"' : ''}/>`,
     image
       ? (() => {
           const box = imageBox(n);
@@ -145,7 +148,7 @@ function nodeSvg(doc: DiagramDocument, n: DiagramNode, index: number, look: Look
       : iconSvgGroup(kind, th.nodeStroke, n.x + 8, n.y + 8 + shift, th.iconSize),
     `<g clip-path="url(#${clipId})">`,
     ...labelLines.map(
-      (line, i) => `<text x="${num(textX)}" y="${num(n.y + 18 + shift + i * 14)}" font-size="12" font-weight="bold" fill="${th.nodeText}">${esc(line)}</text>`,
+      (line, i) => `<text x="${num(textX)}" y="${num(n.y + 18 + shift + i * 14)}" font-size="12" font-weight="bold" fill="${n.status ? STATUS_COLOR : th.nodeText}">${esc(line)}</text>`,
     ),
     ...modelLines.map(
       (line, i) => `<text x="${num(textX)}" y="${num(n.y + 18 + shift + labelLines.length * 14 + 1 + i * 13)}" font-size="11" fill="${th.modelText}">${esc(line)}</text>`,
@@ -153,6 +156,12 @@ function nodeSvg(doc: DiagramDocument, n: DiagramNode, index: number, look: Look
     '</g>',
   ];
 
+  if (n.status) {
+    parts.push(`<text x="${num(n.x + n.w - 4)}" y="${num(n.y + 11)}" text-anchor="end" font-size="9" font-weight="bold" fill="${STATUS_COLOR}">${esc(opts.statusText?.(n.status) ?? n.status)}</text>`);
+  }
+  if (n.status === 'removed') {
+    parts.push(`<path d="M${num(n.x)} ${num(n.y)}L${num(n.x + n.w)} ${num(n.y + n.h)}M${num(n.x + n.w)} ${num(n.y)}L${num(n.x)} ${num(n.y + n.h)}" stroke="${STATUS_COLOR}" stroke-width="1.5" fill="none"/>`);
+  }
   const band = infoBand(doc, n);
   if (band) {
     parts.push(`<rect x="${num(n.x + band.x)}" y="${num(n.y + band.y)}" width="${num(band.w)}" height="${num(band.h)}" fill="${th.nodeText}"/>`);

@@ -57,7 +57,7 @@ describe('情報欄', () => {
   it('機器一覧に列が出て、そのまま読み込める', () => {
     const { store, a } = setup();
     store.apply(updateNode('page-1', a, { note: 'IP: 10.0.0.1' }));
-    const csv = buildDeviceCsv(store.doc, { name: '名称', model: '型番', quantity: '台数', kind: '種類', ports: 'ポート数', place: '場所', info: '情報' });
+    const csv = buildDeviceCsv(store.doc, { name: '名称', model: '型番', quantity: '台数', kind: '種類', ports: 'ポート数', place: '場所', info: '情報', status: '区分' });
     const parsed = parseDeviceCsv(csv);
     expect(parsed.ok && parsed.rows.map((r) => r.info)).toEqual(['IP: 10.0.0.1', undefined]);
   });

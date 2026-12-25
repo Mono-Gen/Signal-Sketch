@@ -1,6 +1,7 @@
 import { t } from '../i18n';
 import type { Action, ActionResult } from '../model/actions';
 import { planAlign, planDistribute } from '../model/align';
+import { layoutLinkTags, resetLinkTags } from '../model/linkTags';
 import type { DocumentStore } from '../state/store';
 import type { DiagramView } from '../view/diagramView';
 import { applyAlignPlan } from './alignCommands';
@@ -167,6 +168,7 @@ export function installContextMenu(deps: ContextMenuDeps): void {
       case 'delete': return clipboard.deleteSelection();
       case 'paste': return clipboard.paste();
       case 'selectAll': return view.selectAll();
+      case 'resetTags': return void apply(resetLinkTags(pageId, view.getSelection().linkIds));
       case 'align': return applyAlignPlan(planAlign(store.doc, pageId, nodeIds, command.mode), align);
       case 'distribute': return applyAlignPlan(planDistribute(store.doc, pageId, nodeIds, command.axis), align);
     }
@@ -218,7 +220,7 @@ export function installContextMenu(deps: ContextMenuDeps): void {
     showContextMenu({
       x: ev.clientX,
       y: ev.clientY,
-      items: buildMenuItems({ selected: { nodes: sel.nodeIds.length, frames: sel.frameIds.length, edges: sel.edgeIds.length + sel.linkIds.length, notes: sel.noteIds.length }, canPaste: clipboard.canPaste(), modKey }),
+      items: buildMenuItems({ selected: { nodes: sel.nodeIds.length, frames: sel.frameIds.length, edges: sel.edgeIds.length + sel.linkIds.length, notes: sel.noteIds.length }, canPaste: clipboard.canPaste(), modKey, movedTags: layoutLinkTags(store.doc, deps.pageId).some((tag) => tag.moved && sel.linkIds.includes(tag.linkId)) }),
       onCommand: execute,
     });
   });

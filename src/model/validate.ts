@@ -164,6 +164,7 @@ function checkFields(doc: Record<string, unknown>): string[] {
       num(w, 'count', n.count, true);
       if (n.showPortLabels !== undefined && typeof n.showPortLabels !== 'boolean') bad(`${w}.showPortLabels は真偽値である必要があります`);
       str(w, 'note', n.note, true);
+      if (n.status !== undefined) oneOf(w, 'status', n.status, ['new', 'removed']);
       str(w, 'iconOverride', n.iconOverride, true);
       str(w, 'imageId', n.imageId, true);
       if (typeof n.imageId === 'string' && !(isRecord(doc.assets) && typeof doc.assets[n.imageId] === 'string')) bad(`${w}.imageId「${n.imageId.slice(0, 40)}」の画像が assets にありません`);
@@ -362,6 +363,9 @@ function checkLinks(doc: DiagramDocument, errors: string[]): void {
     const link = l as unknown as DiagramLink;
     if (ids.has(link.id)) errors.push(`ページをまたぐ接続のIDが重複しています: ${link.id}`);
     ids.add(link.id);
+    for (const tag of [link.fromTag, link.toTag]) {
+      if (tag !== undefined && !(isRecord(tag) && Number.isFinite(tag.x) && Number.isFinite(tag.y))) errors.push(`接続 ${link.id} の札の位置が不正です`);
+    }
     if (link.from.pageId === link.to.pageId) errors.push(`接続 ${link.id} の両端が同じページです`);
     for (const end of [link.from, link.to]) {
       const node = doc.pages.find((p) => p.id === end.pageId)?.nodes.find((n) => n.id === end.nodeId);

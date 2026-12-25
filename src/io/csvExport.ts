@@ -2,7 +2,7 @@ import { rootSignalId } from '../model/diagnostics';
 import { frameOfNode } from '../model/frames';
 import type { Port } from '../model/ports';
 import { getNodePorts, getTemplate } from '../model/query';
-import type { DiagramDocument, DiagramNode, PortRef } from '../model/types';
+import type { DiagramDocument, DiagramNode, NodeStatus, PortRef } from '../model/types';
 
 export interface DeviceCsvHeaders {
   name: string;
@@ -12,6 +12,7 @@ export interface DeviceCsvHeaders {
   ports: string;
   place: string;
   info: string;
+  status: string;
 }
 
 /** Excelが UTF-8 と判定して文字化けしないための先頭マーク */
@@ -32,23 +33,24 @@ export function csvCell(value: string): string {
  * 名称・型番・種類・場所(属する枠の名称。入れ子なら内側の枠)が同じ機器は1行にまとめ、
  * 台数を合計する(台数表記が無い機器は1台)。並びは図に最初に現れた順。ポート数は1台あたり。
  */
-export function buildDeviceCsv(doc: DiagramDocument, headers: DeviceCsvHeaders): string {
-  const rows = new Map<string, { name: string; model: string; kind: string; place: string; quantity: number; ports: number; info: string }>();
+export function buildDeviceCsv(doc: DiagramDocument, headers: DeviceCsvHeaders, statusText: (status: 'existing' | 'new' | 'removed') => string = String): string {
+  const rows = new Map<string, { name: string; model: string; kind: string; place: string; quantity: number; ports: number; info: string; status: NodeStatus | undefined }>();
+  const withStatus = doc.pages.some((p) => p.nodes.some((n) => n.status));
   // 情報欄の列は、書いた機器があるときだけ出す
   const withInfo = doc.pages.some((p) => p.nodes.some((n) => n.note));
   for (const page of doc.pages) {
     for (const n of page.nodes) {
       const kind = getTemplate(doc, n.templateId)?.name ?? '';
       const place = frameOfNode(page, n)?.label ?? '';
-      const key = JSON.stringify([n.label, n.model, kind, place, n.note ?? '']);
+      const key = JSON.stringify([n.label, n.model, kind, place, n.note ?? '', n.status ?? '']);
       const row = rows.get(key);
       const qty = n.count ?? 1;
       if (row) row.quantity += qty;
-      else rows.set(key, { name: n.label, model: n.model, kind, place, quantity: qty, ports: getNodePorts(doc, n).filter((p) => p.unit === 1).length, info: n.note ?? '' });
+      else rows.set(key, { name: n.label, model: n.model, kind, place, quantity: qty, ports: getNodePorts(doc, n).filter((p) => p.unit === 1).length, info: n.note ?? '', status: n.status });
     }
   }
-  const lines = [[headers.name, headers.model, headers.quantity, headers.kind, headers.ports, headers.place, ...(withInfo ? [headers.info] : [])]];
-  for (const r of rows.values()) lines.push([r.name, r.model, String(r.quantity), r.kind, String(r.ports), r.place, ...(withInfo ? [r.info] : [])]);
+  const lines = [[headers.name, headers.model, headers.quantity, headers.kind, headers.ports, headers.place, ...(withInfo ? [headers.info] : []), ...(withStatus ? [headers.status] : [])]];
+  for (const r of rows.values()) lines.push([r.name, r.model, String(r.quantity), r.kind, String(r.ports), r.place, ...(withInfo ? [r.info] : []), ...(withStatus ? [statusText(r.status ?? 'existing')] : [])]);
   return toCsv(lines);
 }
 

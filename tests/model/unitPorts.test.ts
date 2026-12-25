@@ -99,7 +99,7 @@ describe('検証・CSV', () => {
 
   it('CSVのポート数は、1台あたりの数のまま(台数ぶんに増えない)', () => {
     const doc = fresh();
-    const csv = buildDeviceCsv(doc, { name: 'n', model: 'm', quantity: 'q', kind: 'k', ports: 'p', place: 'l', info: 'i' });
+    const csv = buildDeviceCsv(doc, { name: 'n', model: 'm', quantity: 'q', kind: 'k', ports: 'p', place: 'l', info: 'i', status: 's' });
     expect(csv).toMatch(/Mute Button,Model-A2,4,Panel \(LAN\),1,Table\r\n/);
   });
 

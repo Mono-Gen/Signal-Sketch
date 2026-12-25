@@ -52,7 +52,7 @@ export class DocumentStore {
   /** 元に戻す・やり直しで、表示していないページだけが変わったら、そのページを見せる */
   private followChange(before: DiagramDocument): void {
     this.keepPage(before);
-    const json = (doc: DiagramDocument, id: string) => JSON.stringify([doc.pages.find((p) => p.id === id), linksOnPage(doc, id).map((l) => l.link)]);
+    const json = (doc: DiagramDocument, id: string) => JSON.stringify([doc.pages.find((p) => p.id === id), linksOnPage(doc, id).map((l) => [l.link.id, l.nearIsFrom ? l.link.fromTag : l.link.toTag])]);
     if (json(before, this.currentPage) !== json(this.current, this.currentPage)) return;
     const changed = this.current.pages.find((p) => json(before, p.id) !== json(this.current, p.id));
     if (changed) this.currentPage = changed.id;

@@ -2,6 +2,7 @@ import { ceilToGrid } from './grid';
 import { HEADER_HEIGHT } from './portLayout';
 import { BOTTOM_LABEL_ROW, SIDE_LABEL_EXTRA, TOP_LABEL_SHIFT } from './portMarker';
 import { infoHeight } from './info';
+import { STATUS_MARK_WIDTH } from './nodeStatus';
 import { portLabel } from './ports';
 import type { PortGroup, Side } from './types';
 
@@ -28,6 +29,8 @@ export function footerHeight(infoRows: number, hasBottomPorts: boolean, portLabe
 export const infoBottomGap = (hasBottomPorts: boolean, portLabels: boolean): number => (!hasBottomPorts ? 3 : portLabels ? BOTTOM_LABEL_ROW : 8);
 
 export interface SizeInput {
+  /** 区分の文字(新設・撤去)を右上に出すか */
+  status?: boolean;
   /** 情報欄の行 */
   info?: readonly string[];
   groups: readonly PortGroup[];
@@ -100,7 +103,7 @@ export function autoNodeSize(input: SizeInput): { w: number; h: number } {
   const neededH = vertical > 0 ? ceilToGrid(ceilToGrid(HEADER_HEIGHT + headerExtra, grid) + (vertical - 1) * grid + grid + footerExtra, grid) : 0;
   // 上下の辺: 両端1グリッドずつの余白 + 間隔 x (枠数-1)
   const neededPortW = horizontal > 0 ? (horizontal + 1) * grid : 0;
-  const neededTextW = ceilToGrid(inset + Math.max(estimateTextWidth(label), estimateTextWidth(model)), grid);
+  const neededTextW = ceilToGrid(inset + Math.max(estimateTextWidth(label) + (input.status ? STATUS_MARK_WIDTH : 0), estimateTextWidth(model)), grid);
 
   // 番号を図に出すとき: 名前(と型番)・アイコンの下端が、下辺の番号の行に重ならない高さ。上辺に番号があれば、名前は下へずれる
   let neededLabelsH = 0;

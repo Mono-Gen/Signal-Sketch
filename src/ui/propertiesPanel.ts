@@ -5,6 +5,8 @@ import { MIN_DISTRIBUTE_COUNT, planAlign, planDistribute } from '../model/align'
 import type { AlignMode, DistributeAxis } from '../model/align';
 import { nodesInFrame, updateFrame } from '../model/frames';
 import { MAX_INFO_LENGTH } from '../model/info';
+import { NODE_STATUSES, setNodesStatus } from '../model/nodeStatus';
+import type { NodeStatus } from '../model/types';
 import { MAX_CONNECTOR_LENGTH } from '../model/portMarker';
 import { clearPortPlacements, lostEdgeIds, lostEdgeIdsForCount, setPageSize, setPortGroups, updateNode } from '../model/actions';
 import type { Action, ActionResult } from '../model/actions';
@@ -223,7 +225,7 @@ export class PropertiesPanel {
     const node = nodeId ? getPage(doc, this.ctx.pageId)?.nodes.find((n) => n.id === nodeId) : undefined;
     if (!node) {
       this.root.append(el('p', { className: 'hint', text: emptyHint }));
-      if (alignIds.length >= 2) this.root.append(this.bulkFields(alignIds), this.bulkPortSection(doc, alignIds), this.alignSection(alignIds), this.imageSection(alignIds));
+      if (alignIds.length >= 2) this.root.append(el('div', { className: 'section' }, [field(t('props.status'), this.statusSelect(alignIds))]), this.bulkFields(alignIds), this.bulkPortSection(doc, alignIds), this.alignSection(alignIds), this.imageSection(alignIds));
       this.root.append(this.checksSection(doc), this.pageSizeSection(doc), this.legendSection(doc));
       return;
     }
@@ -529,10 +531,25 @@ export class PropertiesPanel {
       field(t('props.model'), model),
       field(t('props.count'), count),
       field(t('props.info'), info),
+      field(t('props.status'), this.statusSelect([node.id])),
       ...(node.count && node.count > 1 ? [el('p', { className: 'hint', text: t('props.unitPortsHint') })] : []),
       this.sizeFields(node),
       this.imageSection([node.id], true),
     ]);
+  }
+
+  /** 区分(既設・新設・撤去)の選択。複数の機器で値が違うときは、何も選ばれていない状態にする */
+  private statusSelect(ids: readonly string[]): HTMLSelectElement {
+    const nodes = (getPage(this.ctx.getDoc(), this.ctx.pageId)?.nodes ?? []).filter((n) => ids.includes(n.id));
+    const values = new Set(nodes.map((n) => n.status ?? 'existing'));
+    const s = select(
+      (['existing', ...NODE_STATUSES] as const).map((v) => ({ value: v, label: t(`status.node.${v}`) })),
+      values.size === 1 ? [...values][0] : 'existing',
+    );
+    if (values.size > 1) s.selectedIndex = -1;
+    s.setAttribute('data-prop', 'status');
+    s.addEventListener('change', () => this.ctx.apply(setNodesStatus(this.ctx.pageId, ids, s.value === 'existing' ? undefined : (s.value as NodeStatus))));
+    return s;
   }
 
   /** 機器の幅・高さ。グリッドの倍数へ丸められ、ポートと文字が収まる最小より小さくはならない(結果は入力欄へ戻す) */

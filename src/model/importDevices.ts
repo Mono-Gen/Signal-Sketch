@@ -3,10 +3,11 @@ import type { Action, ActionResult } from './actions';
 import { ceilToGrid } from './grid';
 import { uniqueId } from './ids';
 import { infoLines } from './info';
+import { setNodesStatus } from './nodeStatus';
 import { autoNodeSize, DEFAULT_NODE_HEIGHT, estimateTextWidth } from './nodeSize';
 import { getPage } from './query';
 import { switchPortGroups, VARIABLE_PORT_PRESET_ID } from './presets';
-import type { DeviceTemplate, PortGroup } from './types';
+import type { DeviceTemplate, NodeStatus, PortGroup } from './types';
 
 /** 読み込む1行(検証済み。CSVの解析は io/csvImport.ts が行う) */
 export interface ImportRow {
@@ -20,6 +21,7 @@ export interface ImportRow {
   place: string;
   /** 情報欄 */
   info?: string;
+  status?: NodeStatus;
   /** スイッチのLANポート数(指定があるときだけ。ほかの種類では使わない) */
   ports?: number;
 }
@@ -75,7 +77,7 @@ export function importDevices(pageId: string, rows: readonly ImportRow[], option
     for (const row of rows) {
       const tpl = options.templateFor(row.presetId);
       const groups = effectiveGroups(row, tpl);
-      const size = autoNodeSize({ groups, label: row.name, model: row.model, grid: g, units: row.quantity > 1 ? row.quantity : undefined, info: infoLines(row.info) });
+      const size = autoNodeSize({ groups, label: row.name, model: row.model, grid: g, units: row.quantity > 1 ? row.quantity : undefined, info: infoLines(row.info), status: row.status !== undefined });
       const list = buckets.get(row.place) ?? [];
       list.push({ row, tpl, groups, w: size.w, h: Math.max(size.h, DEFAULT_NODE_HEIGHT), x: 0, y: 0 });
       buckets.set(row.place, list);
@@ -158,6 +160,10 @@ export function importDevices(pageId: string, rows: readonly ImportRow[], option
       if (!r.ok || !r.created) return r;
       const patch: { model?: string; count?: number; note?: string } = {};
       if (p.row.info) patch.note = p.row.info;
+      if (p.row.status) {
+        const s = setNodesStatus(pageId, [r.created], p.row.status)(doc);
+        if (!s.ok) return s;
+      }
       if (p.row.model !== '') patch.model = p.row.model;
       if (p.row.quantity > 1) patch.count = p.row.quantity;
       if (Object.keys(patch).length > 0) {

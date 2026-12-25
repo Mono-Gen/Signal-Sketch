@@ -2,6 +2,7 @@ import { frameTouchesRect, isCrossingDrag, polylineTouchesRect, rectsTouch, type
 import { Cell, CellState, ConnectionHandler, EventObject, GeometryChange, Graph, InternalEvent, Point, PopupMenuHandler, RubberBandHandler, SelectionCellsHandler, TooltipHandler, VertexHandler, getDefaultPlugins } from '@maxgraph/core';
 import { t } from '../i18n';
 import { smallTextWidth } from '../model/nodeSize';
+import { STATUS_COLOR, STATUS_MARK_WIDTH } from '../model/nodeStatus';
 import { findPortByRef, getNodePorts, headerShift, infoBand, layoutNodePorts } from '../model/query';
 import { PORT_LABEL_SIZE } from '../model/portMarker';
 import { connectionIssues } from '../model/diagnostics';
@@ -34,7 +35,7 @@ function dashStyle(s: SignalType | undefined): { dashed?: boolean; dashPattern?:
 /** 画面からモデルへの要求。画面は状態を持たず、操作はすべてここ経由でモデルへ戻す */
 export interface ViewCallbacks {
   /** 機器と枠の移動(枠を動かすと、中の機器も連れて動く。反映はモデル側) */
-  onMove(moves: { id: string; x: number; y: number }[], frameMoves: { id: string; x: number; y: number }[], noteMoves: { id: string; x: number; y: number }[]): void;
+  onMove(moves: { id: string; x: number; y: number }[], frameMoves: { id: string; x: number; y: number }[], noteMoves: { id: string; x: number; y: number }[], tagMoves: { id: string; x: number; y: number }[]): void;
   /** 枠の変形(ハンドル操作)。位置とサイズ */
   onFrameResize(frameId: string, rect: { x: number; y: number; w: number; h: number }): void;
   /** メモの変形(ハンドル操作)。位置とサイズ */
@@ -73,6 +74,10 @@ function patchNodeConstrainedEvent(): void {
     return typeof id === 'string' && id.startsWith('n:') ? false : original.call(this, me);
   };
 }
+
+/** 撤去の×印(機器の大きさの画像) */
+const crossDataUri = (w: number, h: number): string =>
+  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><path d="M0 0L${w} ${h}M${w} 0L0 ${h}" stroke="${STATUS_COLOR}" stroke-width="1.5" fill="none"/></svg>`)}`;
 
 const SIDE_TO_CONSTRAINT = { left: 'west', right: 'east', top: 'north', bottom: 'south' } as const;
 
@@ -375,7 +380,7 @@ export class DiagramView {
     // 動かせる・選べるのは機器と枠。ポート・アイコンは機器と一緒に扱う。変形できるのは枠だけ
     g.isCellMovable = (cell: Cell) => {
       const id = cell.getId() as string;
-      return this.nodeByCell.has(id) || this.frameByCell.has(id) || this.noteByCell.has(id);
+      return this.nodeByCell.has(id) || this.frameByCell.has(id) || this.noteByCell.has(id) || this.linkByCell.has(id);
     };
     // 枠は常に変形できる。機器は、1つだけ選んでいるときに変形できる(複数選択では、動かすだけ)。ポートやアイコンは変形しない
     g.isCellResizable = (cell: Cell) => {
@@ -444,6 +449,7 @@ export class DiagramView {
       const moves: { id: string; x: number; y: number }[] = [];
       const frameMoves: { id: string; x: number; y: number }[] = [];
       const noteMoves: { id: string; x: number; y: number }[] = [];
+      const tagMoves: { id: string; x: number; y: number }[] = [];
       for (const c of cells) {
         const cellId = c.getId() as string;
         const geo = c.getGeometry();
@@ -454,9 +460,11 @@ export class DiagramView {
         if (frameId) frameMoves.push({ id: frameId, x: geo.x, y: geo.y });
         const noteId = this.noteByCell.get(cellId);
         if (noteId) noteMoves.push({ id: noteId, x: geo.x, y: geo.y });
+        const linkId = this.linkByCell.get(cellId);
+        if (linkId) tagMoves.push({ id: linkId, x: geo.x, y: geo.y });
       }
       // イベント処理中に描き直さないよう、次のタスクでモデルへ反映する
-      if (moves.length > 0 || frameMoves.length > 0 || noteMoves.length > 0) setTimeout(() => this.callbacks.onMove(moves, frameMoves, noteMoves), 0);
+      if (moves.length > 0 || frameMoves.length > 0 || noteMoves.length > 0 || tagMoves.length > 0) setTimeout(() => this.callbacks.onMove(moves, frameMoves, noteMoves, tagMoves), 0);
     });
 
     g.addListener(InternalEvent.CELLS_RESIZED, (_sender: unknown, evt: EventObject) => {
@@ -670,7 +678,7 @@ export class DiagramView {
       const nodeCell = g.insertVertex({
         parent,
         id: `n:${n.id}`,
-        value: `<b>${escapeHtml(n.label)}</b>${modelLine}`,
+        value: `<b${n.status ? ` style="color:${STATUS_COLOR}"` : ''}>${escapeHtml(n.label)}</b>${modelLine}`,
         position: [n.x, n.y],
         size: [n.w, n.h],
         style: {
@@ -679,8 +687,9 @@ export class DiagramView {
           absoluteArcSize: true,
           arcSize: 6,
           fillColor: th.nodeFill,
-          strokeColor: th.nodeStroke,
-          strokeWidth: th.nodeStrokeWidth,
+          strokeColor: n.status ? STATUS_COLOR : th.nodeStroke,
+          strokeWidth: n.status ? th.nodeStrokeWidth + 0.6 : th.nodeStrokeWidth,
+          dashed: n.status === 'removed',
           fontColor: th.nodeText,
           fontSize: 12,
           whiteSpace: 'wrap',
@@ -715,6 +724,16 @@ export class DiagramView {
         icon.setConnectable(false);
       }
 
+      if (n.status) {
+        const mark = g.insertVertex({
+          parent: nodeCell, value: escapeHtml(t(`status.node.${n.status}`)), position: [n.w - STATUS_MARK_WIDTH - 2, 2], size: [STATUS_MARK_WIDTH, 12],
+          style: { fillColor: 'none', strokeColor: 'none', fontColor: STATUS_COLOR, fontSize: 9, fontStyle: 1, align: 'right', verticalAlign: 'middle', spacing: 0, pointerEvents: false },
+        });
+        mark.setConnectable(false);
+        this.portDecorations.add(mark);
+        decorations.push(mark);
+      }
+
       const band = infoBand(doc, n);
       if (band) {
         const info = g.insertVertex({
@@ -724,6 +743,17 @@ export class DiagramView {
         info.setConnectable(false);
         this.portDecorations.add(info);
         decorations.push(info);
+      }
+
+      // 撤去は、機器全体に×を重ねる(名前などは読めるように、細い線で)
+      if (n.status === 'removed') {
+        const cross = g.insertVertex({
+          parent: nodeCell, position: [0, 0], size: [n.w, n.h],
+          style: { shape: 'image', image: crossDataUri(n.w, n.h), imageAspect: false, pointerEvents: false },
+        });
+        cross.setConnectable(false);
+        this.portDecorations.add(cross);
+        decorations.push(cross);
       }
 
       const ports = getNodePorts(doc, n);

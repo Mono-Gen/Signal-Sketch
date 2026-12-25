@@ -5,6 +5,7 @@ import type { Action, ActionResult } from './model/actions';
 import { createEmptyDocument } from './model/defaults';
 import { diagnose } from './model/diagnostics';
 import { addFrame, moveSelection } from './model/frames';
+import { layoutLinkTags, moveLinkTags } from './model/linkTags';
 import { addNote, moveNotes } from './model/noteActions';
 import { PRESETS, presetToTemplate } from './model/presets';
 import { getTemplate } from './model/query';
@@ -266,15 +267,17 @@ const zoom = installZoomControls({
 function nudgeSelection(dx: number, dy: number): void {
   const sel = view.getSelection();
   const page = store.page;
-  if (!page || (sel.nodeIds.length === 0 && sel.frameIds.length === 0 && sel.noteIds.length === 0)) return;
+  if (!page || (sel.nodeIds.length === 0 && sel.frameIds.length === 0 && sel.noteIds.length === 0 && sel.linkIds.length === 0)) return;
   const step = store.doc.grid.size;
   const nodeMoves = page.nodes.filter((n) => sel.nodeIds.includes(n.id)).map((n) => ({ id: n.id, x: n.x + dx * step, y: n.y + dy * step }));
   const frameMoves = page.groups.filter((g) => sel.frameIds.includes(g.id)).map((g) => ({ id: g.id, x: g.x + dx * step, y: g.y + dy * step }));
   const noteMoves = (page.notes ?? []).filter((m) => sel.noteIds.includes(m.id)).map((m) => ({ id: m.id, x: m.x + dx * step, y: m.y + dy * step }));
-  // 機器・枠とメモを1回の操作にする(元に戻すで一度に戻る)
+  const tagMoves = layoutLinkTags(store.doc, store.pageId).filter((tag) => sel.linkIds.includes(tag.linkId)).map((tag) => ({ id: tag.linkId, x: tag.box.x + dx * step, y: tag.box.y + dy * step }));
+  // 機器・枠・メモ・札を1回の操作にする(元に戻すで一度に戻る)
   apply((doc) => {
     const r = moveSelection(store.pageId, nodeMoves, frameMoves)(doc);
-    return r.ok && noteMoves.length > 0 ? moveNotes(store.pageId, noteMoves)(doc) : r;
+    const n = r.ok && noteMoves.length > 0 ? moveNotes(store.pageId, noteMoves)(doc) : r;
+    return n.ok && tagMoves.length > 0 ? moveLinkTags(store.pageId, tagMoves)(doc) : n;
   });
 }
 

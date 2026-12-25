@@ -7,6 +7,7 @@ import type { Action, ActionResult } from '../model/actions';
 import { moveSelection, resizeFrame } from '../model/frames';
 import { moveNotes, resizeNote } from '../model/noteActions';
 import { addLinks, linksOnPage } from '../model/links';
+import { moveLinkTags } from '../model/linkTags';
 import { setEdgeWaypoints } from '../model/waypoints';
 import type { DocumentStore } from '../state/store';
 import type { DiagramView, ViewCallbacks } from '../view/diagramView';
@@ -54,11 +55,13 @@ export function createViewCallbacks(deps: ViewCallbacksDeps): ViewCallbacks {
   let portsHint: string | null = null;
 
   return {
-    onMove(moves, frameMoves, noteMoves) {
+    onMove(moves, frameMoves, noteMoves, tagMoves) {
       // 機器・枠とメモを1回の操作にする(元に戻すで一度に戻る)。どちらかが失敗したら全体を取り消す
       const action: Action = (doc) => {
         const r = moveSelection(deps.pageId, moves, frameMoves)(doc);
-        return r.ok && noteMoves.length > 0 ? moveNotes(deps.pageId, noteMoves)(doc) : r;
+        const n = r.ok && noteMoves.length > 0 ? moveNotes(deps.pageId, noteMoves)(doc) : r;
+        // 札は、機器を動かしたあとの位置を基準にする
+        return n.ok && tagMoves.length > 0 ? moveLinkTags(deps.pageId, tagMoves)(doc) : n;
       };
       if (!apply(action).ok) deps.getView().render(); // 失敗した場合は、画面の位置をモデルに合わせて戻す
     },
