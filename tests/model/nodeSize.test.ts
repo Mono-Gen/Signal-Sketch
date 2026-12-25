@@ -128,3 +128,15 @@ describe('autoNodeSize(左右と下辺のポートに番号を出すとき)', ()
     expect(autoNodeSize({ groups, label: 'Dev', model: '', grid: 10, portLabels: true }).h).toBe(80);
   });
 });
+
+describe('autoNodeSize(左右のポート名を表示するときの幅)', () => {
+  const group = (id: string, side: 'left' | 'right', labelPrefix: string): PortGroup => ({ id, signalType: 'LAN', direction: 'inout', side, count: 1, labelPrefix });
+  const groups = [group('a', 'left', 'USB A 1/2/3/4'), group('b', 'right', 'Dante Ethernet')];
+  const width = (portLabels: boolean) => autoNodeSize({ groups, label: 'Dev', model: '', grid: 10, portLabels }).w;
+
+  it('長い名前が左右で重ならない幅まで広げる。表示しないときは変えない', () => {
+    expect(width(false)).toBe(120);
+    expect(width(true)).toBeGreaterThan(120);
+    expect(width(true) % 10).toBe(0);
+  });
+});

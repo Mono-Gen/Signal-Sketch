@@ -89,12 +89,12 @@ describe('portLook', () => {
     expect(p.marker.size).toBe(doc.grid.size * FLAT_THEME.markerRatio);
   });
 
-  it('番号は showPortLabels のときだけ。複数のポートがあるグループは番号だけ、位置は機器の位置に依らない', () => {
+  it('番号は showPortLabels のときだけ。左辺は名前+番号、位置は機器の位置に依らない', () => {
     const groups = [grp('x', 'LAN', 'left', { count: 3, labelPrefix: 'P', startNumber: 5 })];
     const near = setup([node('a', 0, groups, { showPortLabels: true })]);
     const far = setup([node('a', 700, groups, { showPortLabels: true })]);
     const off = setup([node('a', 0, groups)]);
-    expect(look(near, 'a', FLAT_THEME, 1).label?.text).toBe('6');
+    expect(look(near, 'a', FLAT_THEME, 1).label?.text).toBe('P6');
     expect(look(off, 'a').label).toBeUndefined();
     const a = look(near, 'a', FLAT_THEME, 1);
     const b = look(far, 'a', FLAT_THEME, 1);

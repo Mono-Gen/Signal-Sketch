@@ -1,6 +1,7 @@
 import { ceilToGrid } from './grid';
 import { HEADER_HEIGHT } from './portLayout';
 import { BOTTOM_LABEL_ROW, SIDE_LABEL_EXTRA, TOP_LABEL_SHIFT } from './portMarker';
+import { portLabel } from './ports';
 import type { PortGroup, Side } from './types';
 
 /** 文字幅の概算(全角は広め)。実測せず、レイアウトの下限を決めるためだけに使う */
@@ -40,6 +41,22 @@ const TITLE_BOTTOM = 6 + 14;
 /** 型番の行の高さ */
 const MODEL_LINE = 14;
 
+/** ポート名の文字(8px)は estimateTextWidth が想定する大きさより小さいので、その比で縮める */
+const PORT_LABEL_SCALE = 0.65;
+/** 左右のポート名の外側(マークと余白)と、左右の名前の間にあける幅 */
+const PORT_LABEL_MARGIN = 12;
+const PORT_LABEL_GAP = 16;
+
+/** 1辺に出すポート名の、いちばん広い幅。名前がなければ 0 */
+function widestPortLabel(groups: readonly PortGroup[], side: Side): number {
+  let widest = 0;
+  for (const g of groups) {
+    if (g.side !== side) continue;
+    for (let n = 1; n <= g.count; n++) widest = Math.max(widest, estimateTextWidth(portLabel(g, n)) * PORT_LABEL_SCALE);
+  }
+  return widest;
+}
+
 /** 1辺に並べるポートの枠数。グループの切れ目は1つ分あく(layoutPorts と同じ規則) */
 function slotsOnSide(groups: readonly PortGroup[], side: Side, units: number): number {
   const used = groups.filter((g) => g.side === side && g.count > 0);
@@ -78,8 +95,15 @@ export function autoNodeSize(input: SizeInput): { w: number; h: number } {
     if (hasBottom) neededLabelsH = ceilToGrid((hasTop ? TOP_LABEL_SHIFT : 0) + Math.max(ICON_BLOCK, TITLE_BOTTOM + (model.trim() !== '' ? MODEL_LINE : 0)) + BOTTOM_LABEL_ROW, grid);
   }
 
+  // 左右のポート名が、機器の中で重ならない幅
+  let neededSideLabelsW = 0;
+  if (input.portLabels) {
+    const names = widestPortLabel(groups, 'left') + widestPortLabel(groups, 'right');
+    if (names > 0) neededSideLabelsW = ceilToGrid(names + 2 * PORT_LABEL_MARGIN + PORT_LABEL_GAP, grid);
+  }
+
   return {
-    w: Math.max(ceilToGrid(MIN_NODE_WIDTH, grid), neededTextW, neededPortW),
+    w: Math.max(ceilToGrid(MIN_NODE_WIDTH, grid), neededTextW, neededPortW, neededSideLabelsW),
     h: Math.max(ceilToGrid(MIN_NODE_HEIGHT, grid), neededH, neededLabelsH),
   };
 }

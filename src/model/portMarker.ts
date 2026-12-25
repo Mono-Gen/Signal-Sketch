@@ -39,11 +39,10 @@ export function portLabelPosition(side: Side, x: number, y: number, markerSize: 
 }
 
 /**
- * 図の上に出すポートの文字。複数のポートがあるグループは、接頭辞を除いた番号だけにする
- * (1グリッドずつ並ぶ上辺・下辺で「LAN1」「LAN2」が重ならないようにし、辺ごとの見た目もそろえる)。
- * ポートが1つだけのグループは、名前そのもの(「HDMI」「IN」)を出す。名前は、ホバーで出る説明で確かめられる。
- * side は将来、辺ごとに変える余地のために受け取るが、いまは使わない。
+ * 図の上に出すポートの文字。左右の辺は、プロパティの「表示名」に番号を付けた名前をそのまま出す(「LAN A」「USB 1」)。
+ * 上辺・下辺は1グリッドずつ横に並び、名前全体だと重なるため、番号だけにする
+ * (ポートが1つだけのグループは、どの辺でも名前そのもの)。
  */
-export function portLabelText(port: { label: string; shortLabel?: string }, _side: Side): string {
-  return port.shortLabel ?? port.label;
+export function portLabelText(port: { label: string; shortLabel?: string }, side: Side): string {
+  return side === 'left' || side === 'right' ? port.label : (port.shortLabel ?? port.label);
 }

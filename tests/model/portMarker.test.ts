@@ -30,8 +30,9 @@ it('各辺のラベルの位置: すべてマークの内側(上辺は、機器�
 describe('portLabelText(図の上に出すポートの文字)', () => {
   const port = { label: 'LAN3', shortLabel: '3' };
 
-  it('どの辺でも、番号だけにする(辺ごとの見た目をそろえ、1グリッドずつ並ぶ文字が重ならないように)', () => {
-    for (const side of ['top', 'bottom', 'left', 'right'] as const) expect(portLabelText(port, side)).toBe('3');
+  it('左右の辺は名前を全部出し、上辺・下辺は番号だけにする(横に並ぶ文字が重ならないように)', () => {
+    for (const side of ['left', 'right'] as const) expect(portLabelText(port, side)).toBe('LAN3');
+    for (const side of ['top', 'bottom'] as const) expect(portLabelText(port, side)).toBe('3');
   });
 
   it('短い表示名がなければ、名前の全体にする', () => {

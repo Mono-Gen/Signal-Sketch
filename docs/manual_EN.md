@@ -130,7 +130,7 @@ Select a device and the "Ports" section lists its port **groups**. Each group ha
 | Display name | The port's name. A group with a single port has no number ("LAN"); two or more are numbered ("LAN 1") |
 | Starting number | First displayed number, from 0 to 9999 |
 
-- Check "Show port numbers" to display port numbers beside the markers inside a single selected device (groups with several ports show the number only, without the prefix; a single-port group keeps its name). Multiple-connection ports have an additional outline.
+- Check "Show port names" to display port names beside the markers inside a single selected device. The name comes from the group's "Label" field in the properties panel, numbered when the group has two or more ports (top and bottom sides show the number only). The device widens to fit long names. Multiple-connection ports have an additional outline.
 - "Add port" adds a group. Changes apply to that device only; other devices of the same kind are unchanged.
 - When you change the **direction** of a group on the left or right side, its position follows: **Input moves it to the left, Output to the right**. Input-output keeps the current side, and groups on the top or bottom side stay where they are. Ports you moved one by one (Shift+drag) also stay where you put them.
 - A port marker is hollow when free and filled with the signal color when connected (when signals of the same family are connected, the line and both ports take the sub-signal's color; connections between different families keep each port's own color). **Hover** over a port to see its name.
